@@ -56,6 +56,17 @@ public class CartServiceImpl implements CartService {
             );
         }
 
+        int existingQuantity = cart.getItems().stream()
+                .filter(item -> item.getBook().getId().equals(book.getId()))
+                .mapToInt(CartItem::getQuantity)
+                .findFirst()
+                .orElse(0);
+
+        validateAvailableQuantity(
+                book,
+                (long) existingQuantity + request.getQuantity()
+        );
+
         cart.addBook(book, request.getQuantity());
 
         cartRepository.saveAndFlush(cart);
@@ -84,6 +95,11 @@ public class CartServiceImpl implements CartService {
                     "This book is currently unavailable"
             );
         }
+
+        validateAvailableQuantity(
+                cartItem.getBook(),
+                request.getQuantity()
+        );
 
         cartItem.updateQuantity(request.getQuantity());
         cart.touch();
@@ -130,5 +146,20 @@ public class CartServiceImpl implements CartService {
                 .orElseGet(() ->
                         cartRepository.save(Cart.createFor(user))
                 );
+    }
+
+    private void validateAvailableQuantity(Book book, long quantity) {
+
+        if (quantity > Integer.MAX_VALUE
+                || quantity < 1
+                || !book.hasAvailableQuantity((int) quantity)) {
+            throw new CartProcessException(
+                    String.format(
+                            "Insufficient stock available for book: %s (available: %d)",
+                            book.getTitle(),
+                            book.getAvailableQuantity()
+                    )
+            );
+        }
     }
 }
