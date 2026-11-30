@@ -2,38 +2,39 @@ package com.ebookstore.order.service.impl;
 
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
-import com.ebookstore.book.entity.Book;
-import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.cart.entity.Cart;
-import com.ebookstore.cart.entity.CartItem;
-import com.ebookstore.cart.repository.CartRepository;
-import com.ebookstore.exception.ConflictException;
-import com.ebookstore.exception.UserNotFoundException;
-import com.ebookstore.exception.BookNotFoundException;
-import com.ebookstore.exception.OrderNotFoundException;
 import com.ebookstore.order.dto.response.OrderResponseDto;
 import com.ebookstore.order.entity.Order;
 import com.ebookstore.order.mapper.OrderMapper;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.OrderService;
+import com.ebookstore.order.service.checkout.CheckoutCartLoader;
+import com.ebookstore.order.service.checkout.CheckoutIdempotencyService;
+import com.ebookstore.order.service.checkout.CheckoutInventoryService;
+import com.ebookstore.order.service.checkout.CheckoutOrderService;
+import com.ebookstore.order.service.checkout.CheckoutUserLoader;
+import com.ebookstore.order.service.checkout.CheckoutValidator;
+import com.ebookstore.exception.UserNotFoundException;
+import com.ebookstore.exception.OrderNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private static final int RESERVATION_MINUTES = 15;
-
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
-    private final CartRepository cartRepository;
-    private final BookRepository bookRepository;
     private final OrderMapper orderMapper;
+    private final CheckoutValidator checkoutValidator;
+    private final CheckoutUserLoader checkoutUserLoader;
+    private final CheckoutIdempotencyService checkoutIdempotencyService;
+    private final CheckoutCartLoader checkoutCartLoader;
+    private final CheckoutInventoryService checkoutInventoryService;
+    private final CheckoutOrderService checkoutOrderService;
 
     @Override
     @Transactional
@@ -41,88 +42,30 @@ public class OrderServiceImpl implements OrderService {
             String username,
             String idempotencyKey) {
 
-        validateIdempotencyKey(idempotencyKey);
+        checkoutValidator.validateIdempotencyKey(idempotencyKey);
 
-        // 1. Lock the customer row to serialize their checkout requests.
-        User user = userRepository.findByUsernameForUpdate(username)
-                .orElseThrow(() ->
-                        new UserNotFoundException("User not found"));
+        User user = checkoutUserLoader.loadUserForCheckout(username);
 
-        // 2. Check whether this checkout request was already processed.
-        var existingOrder = orderRepository
-                .findByUser_IdAndIdempotencyKey(
-                        user.getId(),
-                        idempotencyKey
-                );
+        var existingOrder = checkoutIdempotencyService
+                .findExistingOrder(user, idempotencyKey);
 
         if (existingOrder.isPresent()) {
             return orderMapper.toResponseDto(existingOrder.get());
         }
 
-        // 3. Load the customer's cart.
-        Cart cart = cartRepository.findByUser_Id(user.getId())
-                .orElseThrow(() ->
-                        new ConflictException("Your cart is empty"));
+        Cart cart = checkoutCartLoader.loadCart(user);
 
-        if (cart.getItems().isEmpty()) {
-            throw new ConflictException("Your cart is empty");
-        }
-
-        // 4. Sort cart items by book ID to reduce deadlock risk
-        // when multiple books need to be locked.
-        List<CartItem> cartItems = cart.getItems().stream()
-                .sorted((first, second) ->
-                        Long.compare(
-                                first.getBook().getId(),
-                                second.getBook().getId()
-                        ))
-                .toList();
-
-        // 5. Create the order. It will be saved in the same transaction.
-        Order order = Order.create(
+        Order order = checkoutOrderService.createPendingOrder(
                 user,
-                idempotencyKey,
-                LocalDateTime.now().plusMinutes(RESERVATION_MINUTES)
+                idempotencyKey
         );
 
-        // 6. Lock each book, validate inventory and reserve quantity.
-        for (CartItem cartItem : cartItems) {
+        checkoutInventoryService.reserveItems(order, cart);
 
-            Long bookId = cartItem.getBook().getId();
-            int quantity = cartItem.getQuantity();
+        Order savedOrder = checkoutOrderService.save(order);
 
-            Book book = bookRepository.findByIdForUpdate(bookId)
-                    .orElseThrow(() ->
-                            new BookNotFoundException(
-                                    String.format("Book not found: %d", bookId)
-                            ));
-
-            if (!book.isActive()) {
-                throw new ConflictException(
-                        String.format("Book is no longer available: %s", book.getTitle())
-                );
-            }
-
-            book.reserveQuantity(quantity);
-
-            // Save a snapshot of book details and price in the order.
-            order.addItem(
-                    book.getId(),
-                    book.getTitle(),
-                    book.getAuthor(),
-                    book.getPrice(),
-                    quantity
-            );
-        }
-
-        // 7. Save the order and its items.
-        Order savedOrder = orderRepository.saveAndFlush(order);
-
-        // 8. Clear the cart. This is committed only if the whole
-        // checkout transaction succeeds.
         cart.clearItems();
 
-        // 9. Return the response.
         return orderMapper.toResponseDto(savedOrder);
     }
 
@@ -162,18 +105,4 @@ public class OrderServiceImpl implements OrderService {
 
         return orderMapper.toResponseDto(order);
     }
-
-    private void validateIdempotencyKey(String idempotencyKey) {
-
-        if (idempotencyKey == null
-                || idempotencyKey.isBlank()
-                || idempotencyKey.length() > 100) {
-
-            throw new IllegalArgumentException(
-                    "A valid Idempotency-Key header is required"
-            );
-        }
-    }
-
-
 }
