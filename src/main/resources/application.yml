@@ -7,15 +7,15 @@ spring:
 
   # H2 Database Configuration
   datasource:
-    url: jdbc:h2:mem:ebookstoredb;DB_CLOSE_ON_EXIT=FALSE
+    url: ${DB_URL:jdbc:h2:mem:ebookstoredb;DB_CLOSE_ON_EXIT=FALSE}
     driver-class-name: org.h2.Driver
-    username: sa
-    password:
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:ebook@123}
 
   # H2 Console
   h2:
     console:
-      enabled: true
+      enabled: ${H2_CONSOLE_ENABLED:true}
       path: /h2-console
 
   # JPA Configuration
@@ -49,3 +49,9 @@ logging:
     root: INFO
     com.ebookstore: DEBUG
     org.hibernate.SQL: DEBUG
+
+app:
+  admin:
+    username: ${APP_ADMIN_USERNAME:admin}
+    email: ${APP_ADMIN_EMAIL:admin@ebook.com}
+    password: ${APP_ADMIN_PASSWORD:Admin@123}

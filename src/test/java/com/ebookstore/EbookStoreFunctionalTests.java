@@ -1,7 +1,13 @@
 package com.ebookstore;
 
+import com.ebookstore.auth.entity.Role;
+import com.ebookstore.auth.entity.RoleName;
+import com.ebookstore.auth.entity.User;
+import com.ebookstore.auth.repository.RoleRepository;
+import com.ebookstore.auth.repository.UserRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -10,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -25,6 +32,34 @@ class EbookStoreFunctionalTests {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @BeforeEach
+    void createTestAdmin() {
+        if (userRepository.existsByUsername("admin")) {
+            return;
+        }
+
+        Role adminRole = roleRepository.findByName(RoleName.ADMIN)
+                .orElseThrow();
+
+        User admin = User.createAdmin(
+                "admin",
+                "admin@ebookstore.com",
+                passwordEncoder.encode("Admin@123"),
+                adminRole
+        );
+
+        userRepository.saveAndFlush(admin);
+    }
 
     @Test
     void publicBookCatalogIsAccessibleAndSearchWorks() throws Exception {

@@ -78,6 +78,34 @@ public class User {
         );
     }
 
+    // object creation responsibility: create an admin user
+    public static User createAdmin(
+            String username,
+            String email,
+            String encodedPassword,
+            Role adminRole
+    ) {
+        if (username == null || username.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username is required");
+        }
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        if (encodedPassword == null || encodedPassword.isBlank()) {
+            throw new IllegalArgumentException("Password is required");
+        }
+        if (adminRole == null) {
+            throw new IllegalArgumentException("Admin role cannot be null");
+        }
+
+        return new User(
+                username.trim(),
+                email.trim().toLowerCase(),
+                encodedPassword,
+                adminRole
+        );
+    }
+
     @PrePersist
     protected void onCreate() {
         if (createdAt == null) {
