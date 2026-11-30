@@ -29,10 +29,10 @@ public class CartServiceImpl implements CartService {
     private final CartMapper cartMapper;
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CartResponseDto getCart(String username) {
 
-        Cart cart = getOrCreateCart(username);
+        Cart cart = getOrCreateCartForUpdate(username);
 
         return cartMapper.toResponseDto(cart);
     }
@@ -133,21 +133,6 @@ public class CartServiceImpl implements CartService {
         cart.clearItems();
     }
 
-    private Cart getOrCreateCart(String username) {
-
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new UserNotFoundException(
-                                String.format("User not found: %s", username)
-                        )
-                );
-
-        return cartRepository.findByUser_Id(user.getId())
-                .orElseGet(() ->
-                        cartRepository.save(Cart.createFor(user))
-                );
-    }
-
     private Cart getOrCreateCartForUpdate(String username) {
 
         User user = userRepository.findByUsernameForUpdate(username)
@@ -159,7 +144,7 @@ public class CartServiceImpl implements CartService {
 
         return cartRepository.findByUser_IdForUpdate(user.getId())
                 .orElseGet(() ->
-                        cartRepository.save(Cart.createFor(user))
+                        cartRepository.saveAndFlush(Cart.createFor(user))
                 );
     }
 
