@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
@@ -30,6 +31,9 @@ import java.time.LocalDateTime;
                         name = "uk_payment_order",
                         columnNames = "order_id"
                 )
+        },
+        indexes = {
+                @Index(name = "idx_payment_order_id", columnList = "order_id")
         }
 )
 @Getter

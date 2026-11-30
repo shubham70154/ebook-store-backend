@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Index;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,6 +24,10 @@ import lombok.NoArgsConstructor;
                         name = "uk_cart_item_book",
                         columnNames = {"cart_id", "book_id"}
                 )
+        },
+        indexes = {
+                @Index(name = "idx_cart_item_cart_id", columnList = "cart_id"),
+                @Index(name = "idx_cart_item_book_id", columnList = "book_id")
         }
 )
 @Getter

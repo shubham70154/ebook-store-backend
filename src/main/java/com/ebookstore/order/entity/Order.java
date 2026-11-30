@@ -11,6 +11,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
@@ -36,6 +37,9 @@ import java.util.List;
                         name = "uk_order_user_idempotency_key",
                         columnNames = {"user_id", "idempotency_key"}
                 )
+        },
+        indexes = {
+                @Index(name = "idx_order_user_id", columnList = "user_id")
         }
 )
 @Getter

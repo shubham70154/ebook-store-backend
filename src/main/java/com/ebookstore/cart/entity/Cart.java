@@ -16,6 +16,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Index;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,9 @@ import java.util.Optional;
                         name = "uk_cart_user",
                         columnNames = "user_id"
                 )
+        },
+        indexes = {
+                @Index(name = "idx_cart_user_id", columnList = "user_id")
         }
 )
 @Getter
