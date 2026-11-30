@@ -29,7 +29,7 @@ public class CartServiceImpl implements CartService {
     private final CartMapper cartMapper;
 
     @Override
-    @Transactional
+    @Transactional(readOnly = true)
     public CartResponseDto getCart(String username) {
 
         Cart cart = getOrCreateCart(username);
@@ -41,7 +41,7 @@ public class CartServiceImpl implements CartService {
     @Transactional
     public CartResponseDto addItem(String username, AddCartItemRequestDto request) {
 
-        Cart cart = getOrCreateCart(username);
+        Cart cart = getOrCreateCartForUpdate(username);
 
         Book book = bookRepository.findById(request.getBookId())
                 .orElseThrow(() ->
@@ -80,7 +80,7 @@ public class CartServiceImpl implements CartService {
             Long itemId,
             UpdateCartItemRequestDto request) {
 
-        Cart cart = getOrCreateCart(username);
+        Cart cart = getOrCreateCartForUpdate(username);
 
         CartItem cartItem = cart.getItem(itemId);
 
@@ -111,7 +111,7 @@ public class CartServiceImpl implements CartService {
     @Transactional
     public void removeItem(String username, Long itemId) {
 
-        Cart cart = getOrCreateCart(username);
+        Cart cart = getOrCreateCartForUpdate(username);
 
         CartItem cartItem = cart.getItem(itemId);
 
@@ -128,7 +128,7 @@ public class CartServiceImpl implements CartService {
     @Transactional
     public void clearCart(String username) {
 
-        Cart cart = getOrCreateCart(username);
+        Cart cart = getOrCreateCartForUpdate(username);
 
         cart.clearItems();
     }
@@ -143,6 +143,21 @@ public class CartServiceImpl implements CartService {
                 );
 
         return cartRepository.findByUser_Id(user.getId())
+                .orElseGet(() ->
+                        cartRepository.save(Cart.createFor(user))
+                );
+    }
+
+    private Cart getOrCreateCartForUpdate(String username) {
+
+        User user = userRepository.findByUsernameForUpdate(username)
+                .orElseThrow(() ->
+                        new UserNotFoundException(
+                                String.format("User not found: %s", username)
+                        )
+                );
+
+        return cartRepository.findByUser_IdForUpdate(user.getId())
                 .orElseGet(() ->
                         cartRepository.save(Cart.createFor(user))
                 );
