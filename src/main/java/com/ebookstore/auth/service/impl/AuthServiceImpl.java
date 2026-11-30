@@ -11,6 +11,7 @@ import com.ebookstore.auth.repository.UserRepository;
 import com.ebookstore.auth.service.AuthService;
 import com.ebookstore.exception.ConflictException;
 import com.ebookstore.exception.ResourceNotFoundException;
+import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -80,7 +81,7 @@ public class AuthServiceImpl implements AuthService {
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new UserNotFoundException(
                                 String.format("User not found with username: %s", username)
                         )
                 );

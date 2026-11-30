@@ -8,7 +8,9 @@ import com.ebookstore.cart.entity.Cart;
 import com.ebookstore.cart.entity.CartItem;
 import com.ebookstore.cart.repository.CartRepository;
 import com.ebookstore.exception.ConflictException;
-import com.ebookstore.exception.ResourceNotFoundException;
+import com.ebookstore.exception.UserNotFoundException;
+import com.ebookstore.exception.BookNotFoundException;
+import com.ebookstore.exception.OrderNotFoundException;
 import com.ebookstore.order.dto.response.OrderResponseDto;
 import com.ebookstore.order.entity.Order;
 import com.ebookstore.order.mapper.OrderMapper;
@@ -44,7 +46,7 @@ public class OrderServiceImpl implements OrderService {
         // 1. Lock the customer row to serialize their checkout requests.
         User user = userRepository.findByUsernameForUpdate(username)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                        new UserNotFoundException("User not found"));
 
         // 2. Check whether this checkout request was already processed.
         var existingOrder = orderRepository
@@ -91,7 +93,7 @@ public class OrderServiceImpl implements OrderService {
 
             Book book = bookRepository.findByIdForUpdate(bookId)
                     .orElseThrow(() ->
-                            new ResourceNotFoundException(
+                            new BookNotFoundException(
                                     String.format("Book not found: %d", bookId)
                             ));
 
@@ -130,7 +132,7 @@ public class OrderServiceImpl implements OrderService {
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                        new UserNotFoundException("User not found"));
 
         return orderMapper.toResponseDtoList(
                 orderRepository.findByUser_IdOrderByCreatedAtDesc(
@@ -147,14 +149,14 @@ public class OrderServiceImpl implements OrderService {
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("User not found"));
+                        new UserNotFoundException("User not found"));
 
         Order order = orderRepository.findByIdAndUser_Id(
                         orderId,
                         user.getId()
                 )
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new OrderNotFoundException(
                                 String.format("Order not found: %d", orderId)
                         ));
 

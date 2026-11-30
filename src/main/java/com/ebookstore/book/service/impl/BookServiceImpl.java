@@ -7,7 +7,7 @@ import com.ebookstore.book.entity.Book;
 import com.ebookstore.book.mapper.BookMapper;
 import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.book.service.BookService;
-import com.ebookstore.exception.ResourceNotFoundException;
+import com.ebookstore.exception.BookNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +37,7 @@ public class BookServiceImpl implements BookService {
 
         Book book = bookRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
@@ -84,7 +84,7 @@ public class BookServiceImpl implements BookService {
 
         Book book = bookRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
@@ -107,7 +107,7 @@ public class BookServiceImpl implements BookService {
 
         Book book = bookRepository.findById(id)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
+                        new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
