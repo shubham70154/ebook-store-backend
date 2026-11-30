@@ -12,8 +12,6 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 import lombok.AccessLevel;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -24,9 +22,7 @@ import java.util.Set;
 @Entity
 @Table(name = "users")
 @Getter
-@Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class User {
 
     @Id
@@ -42,11 +38,9 @@ public class User {
     @Column(nullable = false)
     private String password;
 
-    @Builder.Default
     @Column(nullable = false)
     private boolean enabled = true;
 
-    @Builder.Default
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "user_roles",
@@ -58,6 +52,14 @@ public class User {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    private User(String username, String email, String password, Role customerRole) {
+        this.username = username;
+        this.email = email;
+        this.password = password;
+        this.enabled = true;
+        this.roles = new HashSet<>(Set.of(customerRole));
+    }
+
     // object creation responsibility: create a customer user
     public static User createCustomer(
             String username,
@@ -65,17 +67,25 @@ public class User {
             String encodedPassword,
             Role customerRole
     ) {
+        if (username == null || username.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username is required");
+        }
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Email is required");
+        }
+        if (encodedPassword == null || encodedPassword.isBlank()) {
+            throw new IllegalArgumentException("Password is required");
+        }
         if (customerRole == null) {
             throw new IllegalArgumentException("Customer role cannot be null");
         }
 
-        return User.builder()
-                .username(username.trim())
-                .email(email.trim().toLowerCase())
-                .password(encodedPassword)
-                .enabled(true)
-                .roles(new HashSet<>(Set.of(customerRole)))
-                .build();
+        return new User(
+                username.trim(),
+                email.trim().toLowerCase(),
+                encodedPassword,
+                customerRole
+        );
     }
 
     @PrePersist
