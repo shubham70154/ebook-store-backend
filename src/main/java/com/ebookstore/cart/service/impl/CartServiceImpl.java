@@ -154,8 +154,7 @@ public class CartServiceImpl implements CartService {
                 || !book.hasAvailableQuantity((int) quantity)) {
             throw new CartProcessException(
                     String.format(
-                            "Insufficient stock available for book: %s (available: %d)",
-                            book.getTitle(),
+                            "Insufficient stock: (available: %d)",
                             book.getAvailableQuantity()
                     )
             );
