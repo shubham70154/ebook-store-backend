@@ -11,7 +11,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -22,21 +21,21 @@ public class GlobalExceptionHandler {
             LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<Map<String, Object>> handleConflict(
+    public ResponseEntity<ApiErrorResponse> handleConflict(
             ConflictException exception) {
 
+        LOGGER.warn("Conflict: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.CONFLICT,
-                exception.getMessage()
+                "The request conflicts with the current state"
         );
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(
+    public ResponseEntity<ApiErrorResponse> handleDataIntegrityViolation(
             DataIntegrityViolationException exception) {
 
         LOGGER.warn("Database constraint violation", exception);
-
         return buildResponse(
                 HttpStatus.CONFLICT,
                 "The request conflicts with existing data"
@@ -44,19 +43,21 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleNotFound(
+    public ResponseEntity<ApiErrorResponse> handleNotFound(
             ResourceNotFoundException exception) {
 
+        LOGGER.debug("Resource not found: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.NOT_FOUND,
-                exception.getMessage()
+                "Requested resource was not found"
         );
     }
 
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Map<String, Object>> handleAuthentication(
+    public ResponseEntity<ApiErrorResponse> handleAuthentication(
             AuthenticationException exception) {
 
+        LOGGER.debug("Authentication failed", exception);
         return buildResponse(
                 HttpStatus.UNAUTHORIZED,
                 "Authentication failed"
@@ -64,9 +65,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleAccessDenied(
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(
             AccessDeniedException exception) {
 
+        LOGGER.debug("Access denied", exception);
         return buildResponse(
                 HttpStatus.FORBIDDEN,
                 "You do not have permission to access this resource"
@@ -74,7 +76,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidation(
+    public ResponseEntity<ApiErrorResponse> handleValidation(
             MethodArgumentNotValidException exception) {
 
         Map<String, String> errors = new LinkedHashMap<>();
@@ -88,57 +90,53 @@ public class GlobalExceptionHandler {
                         )
                 );
 
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", 400);
-        response.put("message", "Validation failed");
-        response.put("errors", errors);
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "Validation failed",
+                errors
+        );
 
         return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(CartProcessException.class)
-    public ResponseEntity<Map<String, Object>> handleCartProcess(
+    public ResponseEntity<ApiErrorResponse> handleCartProcess(
             CartProcessException exception) {
 
+        LOGGER.warn("Cart process failed: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
-                exception.getMessage()
+                "The cart request could not be completed"
         );
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> handleIllegalArgument(
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
             IllegalArgumentException exception) {
 
+        LOGGER.warn("Invalid request argument: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
-                exception.getMessage()
+                "Invalid request"
         );
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, Object>> handleUnexpected(
+    public ResponseEntity<ApiErrorResponse> handleUnexpected(
             Exception exception) {
 
         LOGGER.error("Unexpected server error", exception);
-
         return buildResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "An unexpected error occurred"
         );
     }
 
-    private ResponseEntity<Map<String, Object>> buildResponse(
+    private ResponseEntity<ApiErrorResponse> buildResponse(
             HttpStatus status,
             String message) {
 
-        Map<String, Object> response = new LinkedHashMap<>();
-
-        response.put("timestamp", LocalDateTime.now());
-        response.put("status", status.value());
-        response.put("message", message);
-
+        ApiErrorResponse response = new ApiErrorResponse(status.value(), message);
         return ResponseEntity.status(status).body(response);
     }
 }
