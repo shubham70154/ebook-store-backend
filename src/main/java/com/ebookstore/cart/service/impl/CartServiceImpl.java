@@ -13,7 +13,6 @@ import com.ebookstore.cart.mapper.CartMapper;
 import com.ebookstore.cart.repository.CartRepository;
 import com.ebookstore.cart.service.CartService;
 import com.ebookstore.exception.CartProcessException;
-import com.ebookstore.exception.BookNotFoundException;
 import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -45,7 +44,7 @@ public class CartServiceImpl implements CartService {
 
         Book book = bookRepository.findById(request.getBookId())
                 .orElseThrow(() ->
-                        new BookNotFoundException(
+                        new CartProcessException(
                                 String.format("Book not found with id: %d", request.getBookId())
                         )
                 );

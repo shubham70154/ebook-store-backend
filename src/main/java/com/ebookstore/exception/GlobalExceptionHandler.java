@@ -27,7 +27,7 @@ public class GlobalExceptionHandler {
         LOGGER.warn("Conflict: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.CONFLICT,
-                "The request conflicts with the current state"
+                exception.getMessage()
         );
     }
 
@@ -106,7 +106,7 @@ public class GlobalExceptionHandler {
         LOGGER.warn("Cart process failed: {}", exception.getMessage());
         return buildResponse(
                 HttpStatus.BAD_REQUEST,
-                "The cart request could not be completed"
+                exception.getMessage()
         );
     }
 
