@@ -99,7 +99,7 @@ public class PaymentServiceImpl implements PaymentService {
         // 7. Delegate payment processing to the strategy.
         PaymentProcessingResult result = strategy.process(order);
 
-        // 8. Update order after successful payment. markPaymentFailed() will also release the reserved quantity of the book.
+        // 8. Persist success or failure outcome in the same transaction.
         if (result.status() == null
                 || result.status() != PaymentStatus.SUCCESS) {
 
@@ -116,9 +116,22 @@ public class PaymentServiceImpl implements PaymentService {
                 book.releaseQuantity(item.getQuantity());
             });
 
-            throw new PaymentProcessException(
-                    "Payment was not successful"
+            PaymentProcessingResult failedResult = result.status() == null
+                    ? PaymentProcessingResult.failed(paymentMethod)
+                    : result;
+
+            Payment failedPayment = Payment.create(
+                    order,
+                    PaymentStatus.FAILED,
+                    failedResult.paymentMethod(),
+                    failedResult.transactionReference()
             );
+
+            Payment savedFailure = paymentRepository.saveAndFlush(failedPayment);
+
+            log.info("Payment failed for order {}; inventory released", orderId);
+
+            return toResponseDto(savedFailure);
         }
 
         order.markPaid();

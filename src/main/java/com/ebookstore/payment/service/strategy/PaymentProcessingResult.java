@@ -20,4 +20,14 @@ public record PaymentProcessingResult(
                 String.format("DEMO-%s", UUID.randomUUID())
         );
     }
+
+    public static PaymentProcessingResult failed(
+            PaymentMethod paymentMethod
+    ) {
+        return new PaymentProcessingResult(
+                PaymentStatus.FAILED,
+                paymentMethod,
+                String.format("DEMO-FAILED-%s", UUID.randomUUID())
+        );
+    }
 }
