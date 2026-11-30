@@ -15,6 +15,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.Optional;
@@ -75,7 +76,7 @@ class AuthServiceImplTest {
         when(passwordEncoder.encode("password123"))
                 .thenReturn("encrypted-password");
 
-        when(userRepository.save(any(User.class)))
+        when(userRepository.saveAndFlush(any(User.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
         when(userMapper.toResponseDto(any(User.class)))
@@ -91,7 +92,7 @@ class AuthServiceImplTest {
         ArgumentCaptor<User> userCaptor =
                 ArgumentCaptor.forClass(User.class);
 
-        verify(userRepository).save(userCaptor.capture());
+        verify(userRepository).saveAndFlush(userCaptor.capture());
 
         User savedUser = userCaptor.getValue();
 
@@ -119,7 +120,7 @@ class AuthServiceImplTest {
                 () -> authService.register(request)
         );
 
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
         verifyNoInteractions(roleRepository);
     }
 
@@ -142,7 +143,41 @@ class AuthServiceImplTest {
                 () -> authService.register(request)
         );
 
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
         verifyNoInteractions(roleRepository);
+    }
+
+    @Test
+    void shouldHandleDatabaseDuplicateRaceDuringRegistration() {
+
+        RegisterRequestDto request = new RegisterRequestDto();
+        request.setUsername("shubham");
+        request.setEmail("shubham@example.com");
+        request.setPassword("password123");
+
+        when(userRepository.existsByUsername("shubham"))
+                .thenReturn(false);
+
+        when(userRepository.existsByEmail("shubham@example.com"))
+                .thenReturn(false);
+
+        when(roleRepository.findByName(RoleName.CUSTOMER))
+                .thenReturn(Optional.of(Role.builder()
+                        .id(1L)
+                        .name(RoleName.CUSTOMER)
+                        .build()));
+
+        when(passwordEncoder.encode("password123"))
+                .thenReturn("encrypted-password");
+
+        when(userRepository.saveAndFlush(any(User.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry"));
+
+        assertThrows(
+                ConflictException.class,
+                () -> authService.register(request)
+        );
+
+        verify(userRepository).saveAndFlush(any(User.class));
     }
 }

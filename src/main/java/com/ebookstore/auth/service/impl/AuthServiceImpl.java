@@ -13,6 +13,7 @@ import com.ebookstore.exception.ConflictException;
 import com.ebookstore.exception.ResourceNotFoundException;
 import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,7 +53,14 @@ public class AuthServiceImpl implements AuthService {
                 customerRole
         );
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            throw new ConflictException(
+                    "Username or email is already registered"
+            );
+        }
 
         return userMapper.toResponseDto(savedUser);
     }

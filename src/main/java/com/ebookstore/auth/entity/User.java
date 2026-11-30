@@ -51,15 +51,6 @@ public class User {
     }
 
     // object creation responsibility: create a customer user
-    private User(String username, String email, String password, Role customerRole) {
-        this.username = username;
-        this.email = email;
-        this.password = password;
-        this.enabled = true;
-        this.roles = new HashSet<>(Set.of(customerRole));
-    }
-
-    // object creation responsibility: create a customer user
     public static User createCustomer(
             String username,
             String email,
