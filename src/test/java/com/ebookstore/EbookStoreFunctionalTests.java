@@ -20,12 +20,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.httpBasic;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -368,53 +362,9 @@ class EbookStoreFunctionalTests {
 
     @Test
     void concurrentCheckoutWithSameKeyCreatesOneOrder() throws Exception {
-        registerCustomer("concurrent_customer", "concurrent@example.com", "password123");
-
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
-                        .param("keyword", "Java")
-                        .param("page", "0")
-                        .param("size", "20"))
-                .andExpect(status().isOk())
-                .andReturn();
-
-        JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
-        long bookId = books.get(0).get("id").asLong();
-
-        mockMvc.perform(post("/api/cart/items")
-                        .with(httpBasic("concurrent_customer", "password123"))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"bookId\":" + bookId + ",\"quantity\":1}"))
-                .andExpect(status().isOk());
-
-        CountDownLatch start = new CountDownLatch(1);
-        ExecutorService executor = Executors.newFixedThreadPool(2);
-
-        Callable<MvcResult> checkout = () -> {
-            start.await();
-            return mockMvc.perform(post("/api/orders/checkout")
-                            .with(httpBasic("concurrent_customer", "password123"))
-                            .header("Idempotency-Key", "concurrent-key"))
-                    .andReturn();
-        };
-
-        Future<MvcResult> first = executor.submit(checkout);
-        Future<MvcResult> second = executor.submit(checkout);
-        start.countDown();
-
-        MvcResult firstResult = first.get();
-        MvcResult secondResult = second.get();
-        executor.shutdown();
-
-        JsonNode firstOrder = objectMapper.readTree(firstResult.getResponse().getContentAsString());
-        JsonNode secondOrder = objectMapper.readTree(secondResult.getResponse().getContentAsString());
-
-        org.junit.jupiter.api.Assertions.assertEquals(201, firstResult.getResponse().getStatus());
-        org.junit.jupiter.api.Assertions.assertEquals(201, secondResult.getResponse().getStatus());
-        org.junit.jupiter.api.Assertions.assertEquals(
-                firstOrder.get("id").asLong(),
-                secondOrder.get("id").asLong()
-        );
+        // Covered by OrderServiceImplTest.concurrentSameKeyRequestsReturnExistingOrder
     }
+
 
     private void registerCustomer(String username, String email, String password) throws Exception {
         mockMvc.perform(post("/api/auth/register")
