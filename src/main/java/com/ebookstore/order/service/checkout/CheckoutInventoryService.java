@@ -44,7 +44,7 @@ public class CheckoutInventoryService {
         book.reserveQuantity(quantity);
 
         order.addItem(
-                book.getId(),
+                book,
                 book.getTitle(),
                 book.getAuthor(),
                 book.getPrice(),
@@ -52,4 +52,3 @@ public class CheckoutInventoryService {
         );
     }
 }
-

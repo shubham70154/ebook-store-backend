@@ -1,5 +1,6 @@
 package com.ebookstore.order.entity;
 
+import com.ebookstore.book.entity.Book;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -36,8 +37,10 @@ public class OrderItem {
     @JoinColumn(name = "order_id", nullable = false)
     private Order order;
 
-    // Snapshot of the purchased book.
-    private Long bookId;
+    // Relation retained as a snapshot reference to the purchased book.
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "book_id", nullable = false)
+    private Book book;
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -56,14 +59,18 @@ public class OrderItem {
 
     OrderItem(
             Order order,
-            Long bookId,
+            Book book,
             String title,
             String author,
             BigDecimal unitPrice,
             Integer quantity) {
 
+        if (book == null || book.getId() == null) {
+            throw new IllegalArgumentException("Order item book is required");
+        }
+
         this.order = order;
-        this.bookId = bookId;
+        this.book = book;
         this.title = title;
         this.author = author;
         this.unitPrice = unitPrice;
@@ -71,5 +78,9 @@ public class OrderItem {
         this.lineTotal = unitPrice.multiply(
                 BigDecimal.valueOf(quantity)
         );
+    }
+
+    public Long getBookId() {
+        return book.getId();
     }
 }

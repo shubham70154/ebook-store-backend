@@ -1,6 +1,7 @@
 package com.ebookstore.order.entity;
 
 import com.ebookstore.auth.entity.User;
+import com.ebookstore.book.entity.Book;
 import com.ebookstore.exception.ConflictException;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -98,11 +99,15 @@ public class Order {
     }
 
     public void addItem(
-            Long bookId,
+            Book book,
             String title,
             String author,
             BigDecimal unitPrice,
             int quantity) {
+
+        if (book == null || book.getId() == null) {
+            throw new IllegalArgumentException("Book is required for an order item");
+        }
 
         if (quantity <= 0) {
             throw new IllegalArgumentException(
@@ -118,7 +123,7 @@ public class Order {
 
         OrderItem item = new OrderItem(
                 this,
-                bookId,
+                book,
                 title,
                 author,
                 unitPrice,
