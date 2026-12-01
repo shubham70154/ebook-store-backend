@@ -13,6 +13,7 @@ import com.ebookstore.exception.ConflictException;
 import com.ebookstore.exception.ResourceNotFoundException;
 import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
@@ -57,12 +59,15 @@ public class AuthServiceImpl implements AuthService {
         try {
             savedUser = userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {
+            log.warn("Registration race detected for username or email", exception);
             throw new ConflictException(
                     "Username or email is already registered"
             );
         }
 
-        return userMapper.toResponseDto(savedUser);
+        UserResponseDto response = userMapper.toResponseDto(savedUser);
+        log.info("Registered customer: {}", savedUser.getUsername());
+        return response;
     }
 
     private void validateDuplicateUser(RegisterRequestDto request) {
@@ -71,12 +76,14 @@ public class AuthServiceImpl implements AuthService {
         String email = request.getEmail().trim().toLowerCase();
 
         if (userRepository.existsByUsername(username)) {
+            log.warn("Registration rejected: username already exists");
             throw new ConflictException(
                     "Username is already registered"
             );
         }
 
         if (userRepository.existsByEmail(email)) {
+            log.warn("Registration rejected: email already exists");
             throw new ConflictException(
                     "Email is already registered"
             );
@@ -88,11 +95,12 @@ public class AuthServiceImpl implements AuthService {
     public UserResponseDto getCurrentUser(String username) {
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() ->
-                        new UserNotFoundException(
-                                String.format("User not found with username: %s", username)
-                        )
-                );
+                .orElseThrow(() -> {
+                    log.warn("Current user lookup failed: username not found");
+                    return new UserNotFoundException(
+                            String.format("User not found with username: %s", username)
+                    );
+                });
 
         return userMapper.toResponseDto(user);
     }

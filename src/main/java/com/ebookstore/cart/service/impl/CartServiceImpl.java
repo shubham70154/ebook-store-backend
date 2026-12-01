@@ -15,11 +15,13 @@ import com.ebookstore.cart.service.CartService;
 import com.ebookstore.exception.CartProcessException;
 import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CartServiceImpl implements CartService {
 
     private final CartRepository cartRepository;
@@ -69,6 +71,8 @@ public class CartServiceImpl implements CartService {
         cart.addBook(book, request.getQuantity());
 
         cartRepository.saveAndFlush(cart);
+        log.info("Added item to cart for user={}, bookId={}, quantity={}", username, book.getId(), request.getQuantity());
+
         return cartMapper.toResponseDto(cart);
     }
 
@@ -102,6 +106,7 @@ public class CartServiceImpl implements CartService {
 
         cartItem.updateQuantity(request.getQuantity());
         cart.touch();
+        log.info("Updated cart item for user={}, itemId={}, quantity={}", username, itemId, request.getQuantity());
 
         return cartMapper.toResponseDto(cart);
     }
@@ -121,6 +126,7 @@ public class CartServiceImpl implements CartService {
         }
 
         cart.removeItem(cartItem);
+        log.info("Removed cart item for user={}, itemId={}", username, itemId);
     }
 
     @Override
@@ -130,6 +136,7 @@ public class CartServiceImpl implements CartService {
         Cart cart = getOrCreateCartForUpdate(username);
 
         cart.clearItems();
+        log.info("Cleared cart for user={}", username);
     }
 
     private Cart getOrCreateCartForUpdate(String username) {

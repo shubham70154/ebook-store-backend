@@ -9,6 +9,7 @@ import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.book.service.BookService;
 import com.ebookstore.exception.BookNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class BookServiceImpl implements BookService {
 
     private final BookRepository bookRepository;
@@ -59,6 +61,7 @@ public class BookServiceImpl implements BookService {
                 request.getCategory(), request.getCoverImageUrl()
         );
         Book savedBook = bookRepository.save(book);
+        log.info("Created book id={} title={}", savedBook.getId(), savedBook.getTitle());
         return bookMapper.toResponseDto(savedBook);
     }
 
@@ -76,6 +79,7 @@ public class BookServiceImpl implements BookService {
                 request.getDescription(), request.getPrice(),
                 request.getCategory().trim(), request.getCoverImageUrl()
         );
+        log.info("Updated book id={} title={}", book.getId(), book.getTitle());
         return bookMapper.toResponseDto(book);
     }
 
@@ -89,5 +93,6 @@ public class BookServiceImpl implements BookService {
                         )
                 );
         book.deactivate();
+        log.info("Deactivated book id={}", book.getId());
     }
 }

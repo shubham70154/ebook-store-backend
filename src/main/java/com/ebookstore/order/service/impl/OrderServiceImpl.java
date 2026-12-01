@@ -17,6 +17,7 @@ import com.ebookstore.order.service.checkout.CheckoutValidator;
 import com.ebookstore.exception.UserNotFoundException;
 import com.ebookstore.exception.OrderNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
@@ -50,6 +52,7 @@ public class OrderServiceImpl implements OrderService {
                 .findExistingOrder(user, idempotencyKey);
 
         if (existingOrder.isPresent()) {
+            log.info("Returning existing order for idempotency request, orderId={}", existingOrder.get().getId());
             return orderMapper.toResponseDto(existingOrder.get());
         }
 
@@ -65,6 +68,7 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = checkoutOrderService.save(order);
 
         cart.clearItems();
+        log.info("Checkout completed for user={}, orderId={}", username, savedOrder.getId());
 
         return orderMapper.toResponseDto(savedOrder);
     }
