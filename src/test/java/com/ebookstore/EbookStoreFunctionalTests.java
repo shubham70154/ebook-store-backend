@@ -63,14 +63,17 @@ class EbookStoreFunctionalTests {
 
     @Test
     void publicBookCatalogIsAccessibleAndSearchWorks() throws Exception {
-        mockMvc.perform(get("/api/books"))
+        mockMvc.perform(get("/api/books").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isArray())
-                .andExpect(jsonPath("$[0].active").value(true));
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.content[0].active").value(true));
 
-        mockMvc.perform(get("/api/books/search").param("keyword", "Java"))
+        mockMvc.perform(get("/api/books/search")
+                        .param("keyword", "Java")
+                        .param("page", "0")
+                        .param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].title").value("Java Fundamentals"));
+                .andExpect(jsonPath("$.content[0].title").value("Java Fundamentals"));
 
         mockMvc.perform(get("/api/books/999999"))
                 .andExpect(status().isNotFound());
@@ -180,10 +183,13 @@ class EbookStoreFunctionalTests {
     void customerCartSupportsAddUpdateRemoveAndClear() throws Exception {
         registerCustomer("cart_flow_customer", "cartflow@example.com", "password123");
 
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search").param("keyword", "Java"))
+        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
+                        .param("keyword", "Java")
+                        .param("page", "0")
+                        .param("size", "20"))
                 .andExpect(status().isOk())
                 .andReturn();
-        JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString());
+        JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
         long bookId = books.get(0).get("id").asLong();
 
         MvcResult addResult = mockMvc.perform(post("/api/cart/items")
@@ -248,10 +254,13 @@ class EbookStoreFunctionalTests {
     void checkoutIsIdempotentAndPaymentUpdatesOrderStatus() throws Exception {
         registerCustomer("checkout_customer", "checkout@example.com", "password123");
 
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search").param("keyword", "Java"))
+        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
+                        .param("keyword", "Java")
+                        .param("page", "0")
+                        .param("size", "20"))
                 .andExpect(status().isOk())
                 .andReturn();
-        JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString());
+        JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
         long bookId = books.get(0).get("id").asLong();
 
         mockMvc.perform(post("/api/cart/items")
@@ -291,9 +300,11 @@ class EbookStoreFunctionalTests {
                 .andExpect(jsonPath("$.status").value("PAID"));
 
         mockMvc.perform(get("/api/orders")
-                        .with(httpBasic("checkout_customer", "password123")))
+                        .with(httpBasic("checkout_customer", "password123"))
+                        .param("page", "0")
+                        .param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(orderId));
+                .andExpect(jsonPath("$.content[0].id").value(orderId));
     }
 
     @Test

@@ -9,10 +9,10 @@ import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.book.service.BookService;
 import com.ebookstore.exception.BookNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -23,95 +23,71 @@ public class BookServiceImpl implements BookService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<BookResponseDto> getAllBooks() {
-
-        return bookRepository.findByActiveTrueOrderByCreatedAtDesc()
-                .stream()
-                .map(bookMapper::toResponseDto)
-                .toList();
+    public Page<BookResponseDto> getAllBooks(Pageable pageable) {
+        return bookRepository.findByActiveTrue(pageable)
+                .map(bookMapper::toResponseDto);
     }
 
     @Override
     @Transactional(readOnly = true)
     public BookResponseDto getBookById(Long id) {
-
         Book book = bookRepository.findByIdAndActiveTrue(id)
                 .orElseThrow(() ->
                         new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
-
         return bookMapper.toResponseDto(book);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<BookResponseDto> searchBooks(String keyword) {
-
+    public Page<BookResponseDto> searchBooks(String keyword, Pageable pageable) {
         if (keyword == null || keyword.isBlank()) {
-            return getAllBooks();
+            return getAllBooks(pageable);
         }
-
-        return bookRepository.searchActiveBooks(keyword.trim())
-                .stream()
-                .map(bookMapper::toResponseDto)
-                .toList();
+        return bookRepository.searchActiveBooks(keyword.trim(), pageable)
+                .map(bookMapper::toResponseDto);
     }
 
     @Override
     @Transactional
     public BookResponseDto createBook(CreateBookRequestDto request) {
-
         Book book = Book.create(
-                request.getTitle(),
-                request.getAuthor(),
-                request.getDescription(),
-                request.getPrice(),
-                request.getTotalQuantity(),
-                request.getCategory(),
-                request.getCoverImageUrl()
+                request.getTitle(), request.getAuthor(), request.getDescription(),
+                request.getPrice(), request.getTotalQuantity(),
+                request.getCategory(), request.getCoverImageUrl()
         );
-
         Book savedBook = bookRepository.save(book);
-
         return bookMapper.toResponseDto(savedBook);
     }
 
     @Override
     @Transactional
     public BookResponseDto updateBook(Long id, BookRequestDto request) {
-
         Book book = bookRepository.findById(id)
                 .orElseThrow(() ->
                         new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
-
         book.updateDetails(
-                request.getTitle().trim(),
-                request.getAuthor().trim(),
-                request.getDescription(),
-                request.getPrice(),
-                request.getCategory().trim(),
-                request.getCoverImageUrl()
+                request.getTitle().trim(), request.getAuthor().trim(),
+                request.getDescription(), request.getPrice(),
+                request.getCategory().trim(), request.getCoverImageUrl()
         );
-
         return bookMapper.toResponseDto(book);
     }
 
     @Override
     @Transactional
     public void deactivateBook(Long id) {
-
         Book book = bookRepository.findById(id)
                 .orElseThrow(() ->
                         new BookNotFoundException(
                                 String.format("Book not found with id: %s", id)
                         )
                 );
-
         book.deactivate();
     }
 }

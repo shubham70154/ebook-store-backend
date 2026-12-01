@@ -3,16 +3,16 @@ package com.ebookstore.book.service;
 import com.ebookstore.book.dto.request.BookRequestDto;
 import com.ebookstore.book.dto.request.CreateBookRequestDto;
 import com.ebookstore.book.dto.response.BookResponseDto;
-
-import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 public interface BookService {
 
-    List<BookResponseDto> getAllBooks();
+    Page<BookResponseDto> getAllBooks(Pageable pageable);
 
     BookResponseDto getBookById(Long id);
 
-    List<BookResponseDto> searchBooks(String keyword);
+    Page<BookResponseDto> searchBooks(String keyword, Pageable pageable);
 
     BookResponseDto createBook(CreateBookRequestDto request);
 

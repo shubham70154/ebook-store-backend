@@ -17,10 +17,10 @@ import com.ebookstore.order.service.checkout.CheckoutValidator;
 import com.ebookstore.exception.UserNotFoundException;
 import com.ebookstore.exception.OrderNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -71,17 +71,15 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrderResponseDto> getMyOrders(String username) {
+    public Page<OrderResponseDto> getMyOrders(String username, Pageable pageable) {
 
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
-        return orderMapper.toResponseDtoList(
-                orderRepository.findByUser_IdOrderByCreatedAtDesc(
-                        user.getId()
-                )
-        );
+        return orderRepository
+                .findByUser_IdOrderByCreatedAtDesc(user.getId(), pageable)
+                .map(orderMapper::toResponseDto);
     }
 
     @Override

@@ -2,17 +2,18 @@ package com.ebookstore.book.repository;
 
 import com.ebookstore.book.entity.Book;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
-    List<Book> findByActiveTrueOrderByCreatedAtDesc();
+    Page<Book> findByActiveTrue(Pageable pageable);
 
     Optional<Book> findByIdAndActiveTrue(Long id);
 
@@ -26,7 +27,7 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             )
             ORDER BY b.createdAt DESC
             """)
-    List<Book> searchActiveBooks(@Param("keyword") String keyword);
+    Page<Book> searchActiveBooks(@Param("keyword") String keyword, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Book b WHERE b.id = :id")
