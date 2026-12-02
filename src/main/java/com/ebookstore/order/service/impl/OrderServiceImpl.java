@@ -2,20 +2,20 @@ package com.ebookstore.order.service.impl;
 
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
+import com.ebookstore.book.entity.Book;
+import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.cart.entity.Cart;
+import com.ebookstore.cart.entity.CartItem;
+import com.ebookstore.cart.repository.CartRepository;
+import com.ebookstore.exception.BookNotFoundException;
+import com.ebookstore.exception.ConflictException;
+import com.ebookstore.exception.OrderNotFoundException;
+import com.ebookstore.exception.UserNotFoundException;
 import com.ebookstore.order.dto.response.OrderResponseDto;
 import com.ebookstore.order.entity.Order;
 import com.ebookstore.order.mapper.OrderMapper;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.OrderService;
-import com.ebookstore.order.service.checkout.CheckoutCartLoader;
-import com.ebookstore.order.service.checkout.CheckoutIdempotencyService;
-import com.ebookstore.order.service.checkout.CheckoutInventoryService;
-import com.ebookstore.order.service.checkout.CheckoutOrderService;
-import com.ebookstore.order.service.checkout.CheckoutUserLoader;
-import com.ebookstore.order.service.checkout.CheckoutValidator;
-import com.ebookstore.exception.UserNotFoundException;
-import com.ebookstore.exception.OrderNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -23,20 +23,21 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class OrderServiceImpl implements OrderService {
 
+    private static final int RESERVATION_MINUTES = 15;
+
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
+    private final CartRepository cartRepository;
+    private final BookRepository bookRepository;
     private final OrderMapper orderMapper;
-    private final CheckoutValidator checkoutValidator;
-    private final CheckoutUserLoader checkoutUserLoader;
-    private final CheckoutIdempotencyService checkoutIdempotencyService;
-    private final CheckoutCartLoader checkoutCartLoader;
-    private final CheckoutInventoryService checkoutInventoryService;
-    private final CheckoutOrderService checkoutOrderService;
 
     @Override
     @Transactional
@@ -44,30 +45,75 @@ public class OrderServiceImpl implements OrderService {
             String username,
             String idempotencyKey) {
 
-        checkoutValidator.validateIdempotencyKey(idempotencyKey);
+        validateIdempotencyKey(idempotencyKey);
 
-        User user = checkoutUserLoader.loadUserForCheckout(username);
+        User user = userRepository.findByUsernameForUpdate(username)
+                .orElseThrow(() ->
+                        new UserNotFoundException("User not found"));
 
-        var existingOrder = checkoutIdempotencyService
-                .findExistingOrder(user, idempotencyKey);
+        var existingOrder = orderRepository
+                .findByUser_IdAndIdempotencyKey(
+                        user.getId(),
+                        idempotencyKey
+                );
 
         if (existingOrder.isPresent()) {
             log.info("Returning existing order for idempotency request, orderId={}", existingOrder.get().getId());
             return orderMapper.toResponseDto(existingOrder.get());
         }
 
-        Cart cart = checkoutCartLoader.loadCart(user);
+        Cart cart = cartRepository.findByUser_Id(user.getId())
+                .orElseThrow(() ->
+                        new ConflictException("Your cart is empty"));
 
-        Order order = checkoutOrderService.createPendingOrder(
+        if (cart.getItems().isEmpty()) {
+            throw new ConflictException("Your cart is empty");
+        }
+
+        List<CartItem> cartItems = cart.getItems().stream()
+                .sorted((first, second) ->
+                        Long.compare(
+                                first.getBook().getId(),
+                                second.getBook().getId()
+                        ))
+                .toList();
+
+        Order order = Order.create(
                 user,
-                idempotencyKey
+                idempotencyKey,
+                LocalDateTime.now().plusMinutes(RESERVATION_MINUTES)
         );
 
-        checkoutInventoryService.reserveItems(order, cart);
+        for (CartItem cartItem : cartItems) {
+            Long bookId = cartItem.getBook().getId();
+            int quantity = cartItem.getQuantity();
 
-        Order savedOrder = checkoutOrderService.save(order);
+            Book book = bookRepository.findByIdForUpdate(bookId)
+                    .orElseThrow(() ->
+                            new BookNotFoundException(
+                                    String.format("Book not found: %d", bookId)
+                            ));
 
+            if (!book.isActive()) {
+                throw new ConflictException(
+                        String.format("Book is no longer available: %s", book.getTitle())
+                );
+            }
+
+            book.reserveQuantity(quantity);
+
+            order.addItem(
+                    book,
+                    book.getTitle(),
+                    book.getAuthor(),
+                    book.getPrice(),
+                    quantity
+            );
+        }
+
+        Order savedOrder = orderRepository.saveAndFlush(order);
         cart.clearItems();
+
         log.info("Checkout completed for user={}, orderId={}", username, savedOrder.getId());
 
         return orderMapper.toResponseDto(savedOrder);
@@ -106,5 +152,16 @@ public class OrderServiceImpl implements OrderService {
                         ));
 
         return orderMapper.toResponseDto(order);
+    }
+
+    private void validateIdempotencyKey(String idempotencyKey) {
+        if (idempotencyKey == null
+                || idempotencyKey.isBlank()
+                || idempotencyKey.length() > 100) {
+
+            throw new IllegalArgumentException(
+                    "A valid Idempotency-Key header is required"
+            );
+        }
     }
 }

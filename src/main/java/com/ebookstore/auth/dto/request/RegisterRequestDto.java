@@ -17,7 +17,7 @@ public class RegisterRequestDto {
 
     @NotBlank(message = "email is required")
     @Email(message = "Please provide a valid email address")
-    @Size(max = 100)
+    @Size(max = 100, message = "Email must be at most 100 characters")
     private String email;
 
     @NotBlank(message = "Password is required")
@@ -25,5 +25,5 @@ public class RegisterRequestDto {
             message = "Password must be between 4 and 40 characters")
     private String password;
 
-    
+
 }

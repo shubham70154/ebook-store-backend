@@ -360,12 +360,6 @@ class EbookStoreFunctionalTests {
                 .andExpect(jsonPath("$.message").exists());
     }
 
-    @Test
-    void concurrentCheckoutWithSameKeyCreatesOneOrder() throws Exception {
-        // Covered by OrderServiceImplTest.concurrentSameKeyRequestsReturnExistingOrder
-    }
-
-
     private void registerCustomer(String username, String email, String password) throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
