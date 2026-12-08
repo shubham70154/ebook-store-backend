@@ -18,6 +18,7 @@ import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -31,7 +32,8 @@ import java.util.List;
 @Slf4j
 public class OrderServiceImpl implements OrderService {
 
-    private static final int RESERVATION_MINUTES = 15;
+    @Value("${order.reservation-minutes}")
+    private int reservationMinutes;
 
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
@@ -81,7 +83,7 @@ public class OrderServiceImpl implements OrderService {
         Order order = Order.create(
                 user,
                 idempotencyKey,
-                LocalDateTime.now().plusMinutes(RESERVATION_MINUTES)
+                LocalDateTime.now().plusMinutes(reservationMinutes)
         );
 
         for (CartItem cartItem : cartItems) {

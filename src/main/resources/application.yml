@@ -1,40 +1,41 @@
+# Application server configuration
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
+# Application name
 spring:
   application:
     name: ebook-store-backend
 
-  # H2 Database Configuration
+  # In-memory H2 database configuration
   datasource:
     url: ${DB_URL:jdbc:h2:mem:ebookstoredb;DB_CLOSE_ON_EXIT=FALSE}
-    driver-class-name: org.h2.Driver
+    driver-class-name: ${DB_DRIVER:org.h2.Driver}
     username: ${DB_USERNAME:sa}
-    password: ${DB_PASSWORD:ebook@123}
+    password: ${DB_PASSWORD:}
 
-  # H2 Console
+  # H2 console configuration
   h2:
     console:
-      enabled: ${H2_CONSOLE_ENABLED:true}
+      enabled: ${H2_CONSOLE_ENABLED:false}
       path: /h2-console
 
-  # JPA Configuration
+  # JPA / Hibernate configuration
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: ${JPA_DDL_AUTO:update}
+    show-sql: ${JPA_SHOW_SQL:false}
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
-
     defer-datasource-initialization: true
 
-  # SQL Initialization
   sql:
     init:
       mode: always
 
+# Springdoc OpenAPI configuration
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -43,15 +44,24 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
 
-# Application Logging
+# Logging configuration
 logging:
   level:
     root: INFO
     com.ebookstore: DEBUG
     org.hibernate.SQL: DEBUG
 
+# Application configuration
 app:
   admin:
-    username: ${APP_ADMIN_USERNAME:admin}
-    email: ${APP_ADMIN_EMAIL:admin@ebook.com}
-    password: ${APP_ADMIN_PASSWORD:Admin@123}
+    username: ${APP_ADMIN_USERNAME:}
+    email: ${APP_ADMIN_EMAIL:}
+    password: ${APP_ADMIN_PASSWORD:}
+  cors:
+    allowed-origin: ${APP_CORS_ALLOWED_ORIGIN:http://localhost:5173}
+
+# Order configuration
+order:
+  reservation-minutes: ${ORDER_RESERVATION_MINUTES:15}
+  reservation-expiry:
+    fixed-delay-ms: ${ORDER_RESERVATION_EXPIRY_DELAY_MS:60000}

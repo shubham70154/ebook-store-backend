@@ -47,5 +47,17 @@ class ExpiredReservationSchedulerTest {
         verify(book).releaseQuantity(3);
         verify(order).markExpired();
     }
-}
 
+    @Test
+    void shouldDoNothingWhenThereAreNoExpiredOrders() {
+        when(orderRepository.findExpiredPendingOrdersForUpdate(
+                eq(OrderStatus.PENDING_PAYMENT),
+                any()
+        )).thenReturn(List.of());
+
+        ExpiredReservationScheduler scheduler =
+                new ExpiredReservationScheduler(orderRepository, bookRepository);
+
+        scheduler.expireReservations();
+    }
+}

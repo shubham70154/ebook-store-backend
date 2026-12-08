@@ -25,7 +25,7 @@ public class ExpiredReservationScheduler {
     private final OrderRepository orderRepository;
     private final BookRepository bookRepository;
 
-    @Scheduled(fixedDelayString = "${order.reservation-expiry.fixed-delay-ms:60000}")
+    @Scheduled(fixedDelayString = "${order.reservation-expiry.fixed-delay-ms}")
     @Transactional
     public void expireReservations() {
         LocalDateTime now = LocalDateTime.now();
