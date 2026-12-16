@@ -68,25 +68,25 @@ class EbookStoreFunctionalTests {
 
     @Test
     void publicBookCatalogIsAccessibleAndSearchWorks() throws Exception {
-        mockMvc.perform(get("/api/books").param("page", "0").param("size", "20"))
+        mockMvc.perform(get("/api/v1/books").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content").isArray())
                 .andExpect(jsonPath("$.content[0].active").value(true));
 
-        mockMvc.perform(get("/api/books/search")
+        mockMvc.perform(get("/api/v1/books/search")
                         .param("keyword", "Java")
                         .param("page", "0")
                         .param("size", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].title").value("Java Fundamentals"));
 
-        mockMvc.perform(get("/api/books/999999"))
+        mockMvc.perform(get("/api/v1/books/999999"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void registrationValidatesInputAndRejectsDuplicates() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"x\",\"email\":\"bad-email\",\"password\":\"1\"}"))
                 .andExpect(status().isBadRequest())
@@ -94,13 +94,13 @@ class EbookStoreFunctionalTests {
 
         registerCustomer("functional_customer", "functional@example.com", "password123");
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"functional_customer\",\"email\":\"other@example.com\",\"password\":\"password123\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Username is already registered"));
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"another_customer\",\"email\":\"functional@example.com\",\"password\":\"password123\"}"))
                 .andExpect(status().isConflict())
@@ -111,28 +111,28 @@ class EbookStoreFunctionalTests {
     void customerCanRegisterAndLoginWithHttpBasic() throws Exception {
         registerCustomer("login_customer", "login@example.com", "password123");
 
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login")
                         .with(httpBasic("login_customer", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.username").value("login_customer"))
                 .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"));
 
-        mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/v1/auth/login")
                         .with(httpBasic("login_customer", "wrong-password")))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void cartEndpointsRequireCustomerRole() throws Exception {
-        mockMvc.perform(get("/api/cart"))
+        mockMvc.perform(get("/api/v1/cart"))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/cart")
+        mockMvc.perform(get("/api/v1/cart")
                         .with(httpBasic("admin", "Admin@123")))
                 .andExpect(status().isForbidden());
 
         registerCustomer("cart_customer", "cart@example.com", "password123");
-        mockMvc.perform(get("/api/cart")
+        mockMvc.perform(get("/api/v1/cart")
                         .with(httpBasic("cart_customer", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isArray())
@@ -147,13 +147,13 @@ class EbookStoreFunctionalTests {
 
         registerCustomer("admin_create_customer", "admincreate@example.com", "password123");
 
-        mockMvc.perform(post("/api/admin/books")
+        mockMvc.perform(post("/api/v1/admin/books")
                         .with(httpBasic("admin_create_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createJson))
                 .andExpect(status().isForbidden());
 
-        MvcResult created = mockMvc.perform(post("/api/admin/books")
+        MvcResult created = mockMvc.perform(post("/api/v1/admin/books")
                         .with(httpBasic("admin", "Admin@123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(createJson))
@@ -169,18 +169,18 @@ class EbookStoreFunctionalTests {
                 {"title":"JUnit in Practice Updated","author":"Test Author","description":"Updated description","price":599.00,"category":"Testing","coverImageUrl":"https://example.com/updated.jpg"}
                 """;
 
-        mockMvc.perform(put("/api/admin/books/{id}", bookId)
+        mockMvc.perform(put("/api/v1/admin/books/{id}", bookId)
                         .with(httpBasic("admin", "Admin@123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(updateJson))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("JUnit in Practice Updated"));
 
-        mockMvc.perform(delete("/api/admin/books/{id}", bookId)
+        mockMvc.perform(delete("/api/v1/admin/books/{id}", bookId)
                         .with(httpBasic("admin", "Admin@123")))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/books/{id}", bookId))
+        mockMvc.perform(get("/api/v1/books/{id}", bookId))
                 .andExpect(status().isNotFound());
     }
 
@@ -188,7 +188,7 @@ class EbookStoreFunctionalTests {
     void customerCartSupportsAddUpdateRemoveAndClear() throws Exception {
         registerCustomer("cart_flow_customer", "cartflow@example.com", "password123");
 
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
+        MvcResult booksResult = mockMvc.perform(get("/api/v1/books/search")
                         .param("keyword", "Java")
                         .param("page", "0")
                         .param("size", "20"))
@@ -197,7 +197,7 @@ class EbookStoreFunctionalTests {
         JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
         long bookId = books.get(0).get("id").asLong();
 
-        MvcResult addResult = mockMvc.perform(post("/api/cart/items")
+        MvcResult addResult = mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("cart_flow_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":" + bookId + ",\"quantity\":2}"))
@@ -209,28 +209,28 @@ class EbookStoreFunctionalTests {
         JsonNode cart = objectMapper.readTree(addResult.getResponse().getContentAsString());
         long itemId = cart.get("items").get(0).get("id").asLong();
 
-        mockMvc.perform(put("/api/cart/items/{itemId}", itemId)
+        mockMvc.perform(put("/api/v1/cart/items/{itemId}", itemId)
                         .with(httpBasic("cart_flow_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"quantity\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalQuantity").value(3));
 
-        mockMvc.perform(delete("/api/cart/items/{itemId}", itemId)
+        mockMvc.perform(delete("/api/v1/cart/items/{itemId}", itemId)
                         .with(httpBasic("cart_flow_customer", "password123")))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(post("/api/cart/items")
+        mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("cart_flow_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":" + bookId + ",\"quantity\":1}"))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(delete("/api/cart")
+        mockMvc.perform(delete("/api/v1/cart")
                         .with(httpBasic("cart_flow_customer", "password123")))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/cart")
+        mockMvc.perform(get("/api/v1/cart")
                         .with(httpBasic("cart_flow_customer", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalQuantity").value(0));
@@ -240,14 +240,14 @@ class EbookStoreFunctionalTests {
     void cartRejectsInvalidQuantityAndUnknownBook() throws Exception {
         registerCustomer("invalid_cart_customer", "invalidcart@example.com", "password123");
 
-        mockMvc.perform(post("/api/cart/items")
+        mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("invalid_cart_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":1,\"quantity\":0}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Validation failed"));
 
-        mockMvc.perform(post("/api/cart/items")
+        mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("invalid_cart_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":999999,\"quantity\":1}"))
@@ -259,7 +259,7 @@ class EbookStoreFunctionalTests {
     void checkoutIsIdempotentAndPaymentUpdatesOrderStatus() throws Exception {
         registerCustomer("checkout_customer", "checkout@example.com", "password123");
 
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
+        MvcResult booksResult = mockMvc.perform(get("/api/v1/books/search")
                         .param("keyword", "Java")
                         .param("page", "0")
                         .param("size", "20"))
@@ -268,13 +268,13 @@ class EbookStoreFunctionalTests {
         JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
         long bookId = books.get(0).get("id").asLong();
 
-        mockMvc.perform(post("/api/cart/items")
+        mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("checkout_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":" + bookId + ",\"quantity\":1}"))
                 .andExpect(status().isOk());
 
-        MvcResult firstCheckout = mockMvc.perform(post("/api/orders/checkout")
+        MvcResult firstCheckout = mockMvc.perform(post("/api/v1/orders/checkout")
                         .with(httpBasic("checkout_customer", "password123"))
                         .header("Idempotency-Key", "checkout-key-1"))
                 .andExpect(status().isCreated())
@@ -285,13 +285,13 @@ class EbookStoreFunctionalTests {
         JsonNode order = objectMapper.readTree(firstCheckout.getResponse().getContentAsString());
         long orderId = order.get("id").asLong();
 
-        mockMvc.perform(post("/api/orders/checkout")
+        mockMvc.perform(post("/api/v1/orders/checkout")
                         .with(httpBasic("checkout_customer", "password123"))
                         .header("Idempotency-Key", "checkout-key-1"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(orderId));
 
-        mockMvc.perform(post("/api/payments/{orderId}/process", orderId)
+        mockMvc.perform(post("/api/v1/payments/{orderId}/process", orderId)
                         .with(httpBasic("checkout_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paymentMethod\":\"CREDIT_CARD\"}"))
@@ -299,12 +299,12 @@ class EbookStoreFunctionalTests {
                 .andExpect(jsonPath("$.orderId").value(orderId))
                 .andExpect(jsonPath("$.status").value("SUCCESS"));
 
-        mockMvc.perform(get("/api/orders/{orderId}", orderId)
+        mockMvc.perform(get("/api/v1/orders/{orderId}", orderId)
                         .with(httpBasic("checkout_customer", "password123")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("PAID"));
 
-        mockMvc.perform(get("/api/orders")
+        mockMvc.perform(get("/api/v1/orders")
                         .with(httpBasic("checkout_customer", "password123"))
                         .param("page", "0")
                         .param("size", "20"))
@@ -316,13 +316,13 @@ class EbookStoreFunctionalTests {
     void emptyCartCannotBeCheckedOutAndUnknownOrderCannotBePaid() throws Exception {
         registerCustomer("order_error_customer", "ordererror@example.com", "password123");
 
-        mockMvc.perform(post("/api/orders/checkout")
+        mockMvc.perform(post("/api/v1/orders/checkout")
                         .with(httpBasic("order_error_customer", "password123"))
                         .header("Idempotency-Key", "empty-cart-key"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Your cart is empty"));
 
-        mockMvc.perform(post("/api/payments/999999/process")
+        mockMvc.perform(post("/api/v1/payments/999999/process")
                         .with(httpBasic("order_error_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"paymentMethod\":\"DEBIT_CARD\"}"))
@@ -333,7 +333,7 @@ class EbookStoreFunctionalTests {
     void checkoutRejectsInsufficientStock() throws Exception {
         registerCustomer("stock_customer", "stock@example.com", "password123");
 
-        MvcResult booksResult = mockMvc.perform(get("/api/books/search")
+        MvcResult booksResult = mockMvc.perform(get("/api/v1/books/search")
                         .param("keyword", "Java")
                         .param("page", "0")
                         .param("size", "20"))
@@ -343,7 +343,7 @@ class EbookStoreFunctionalTests {
         JsonNode books = objectMapper.readTree(booksResult.getResponse().getContentAsString()).get("content");
         long bookId = books.get(0).get("id").asLong();
 
-        mockMvc.perform(post("/api/cart/items")
+        mockMvc.perform(post("/api/v1/cart/items")
                         .with(httpBasic("stock_customer", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":" + bookId + ",\"quantity\":1}"))
@@ -353,7 +353,7 @@ class EbookStoreFunctionalTests {
         book.updateTotalQuantity(0);
         bookRepository.saveAndFlush(book);
 
-        mockMvc.perform(post("/api/orders/checkout")
+        mockMvc.perform(post("/api/v1/orders/checkout")
                         .with(httpBasic("stock_customer", "password123"))
                         .header("Idempotency-Key", "insufficient-stock-key"))
                 .andExpect(status().isConflict())
@@ -361,7 +361,7 @@ class EbookStoreFunctionalTests {
     }
 
     private void registerCustomer(String username, String email, String password) throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"" + username + "\",\"email\":\"" + email
                                 + "\",\"password\":\"" + password + "\"}"))

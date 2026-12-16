@@ -323,7 +323,7 @@ sequenceDiagram
     participant Service as AuthService
     participant DB as Repositories / H2
     Customer ->> React: Submit registration details
-    React ->> Auth: POST /api/auth/register
+    React ->> Auth: POST /api/v1/auth/register
     Auth ->> Service: register(request)
     Service ->> DB: Check duplicate username/email
     Service ->> DB: Load CUSTOMER role
@@ -334,11 +334,11 @@ sequenceDiagram
     Customer ->> React: Sign in
     React ->> Security: Request with HTTP Basic credentials
     Security -->> React: Authentication result
-    React ->> Auth: POST /api/auth/login
+    React ->> Auth: POST /api/v1/auth/login
     Auth -->> React: Current user details
 ```
 
-`POST /api/auth/login` is protected by HTTP Basic authentication. The credentials are checked by Spring Security; the
+`POST /api/v1/auth/login` is protected by HTTP Basic authentication. The credentials are checked by Spring Security; the
 endpoint returns the current user's profile and roles. It does not create a JWT. CSRF is disabled in the current
 security configuration.
 
@@ -357,7 +357,7 @@ sequenceDiagram
     participant OrderRepo as OrderRepository
     participant DB as H2 Database
     Customer ->> React: Click Checkout
-    React ->> Controller: POST /api/orders/checkout
+    React ->> Controller: POST /api/v1/orders/checkout
     Note over React, Controller: HTTP Basic + Idempotency-Key
     Controller ->> Service: checkout(username, key)
     Service ->> UserRepo: Lock customer row
@@ -392,7 +392,7 @@ sequenceDiagram
     participant Strategy as PaymentStrategy
     participant DB as Repositories / H2
     Customer ->> React: Choose payment method
-    React ->> Controller: POST /api/payments/{orderId}/process
+    React ->> Controller: POST /api/v1/payments/{orderId}/process
     Note over React, Controller: HTTP Basic
     Controller ->> Service: processPayment(username, orderId, method)
     Service ->> DB: Lock and load customer's order
@@ -462,13 +462,13 @@ http://localhost:8080/v3/api-docs
 
 | Method | Endpoint             | Access        | Description                                                                      |
 |--------|----------------------|---------------|----------------------------------------------------------------------------------|
-| `POST` | `/api/auth/register` | Public        | Registers a customer.                                                            |
-| `POST` | `/api/auth/login`    | Authenticated | Returns the currently authenticated user's details. Uses HTTP Basic credentials. |
+| `POST` | `/api/v1/auth/register` | Public        | Registers a customer.                                                            |
+| `POST` | `/api/v1/auth/login`    | Authenticated | Returns the currently authenticated user's details. Uses HTTP Basic credentials. |
 
 Registration request:
 
 ```http
-POST /api/auth/register
+POST /api/v1/auth/register
 Content-Type: application/json
 
 {
@@ -487,9 +487,9 @@ Book listing and lookup endpoints are public.
 
 | Method | Endpoint                                        | Access | Description            |
 |--------|-------------------------------------------------|--------|------------------------|
-| `GET`  | `/api/books?page=0&size=20`                     | Public | Lists active books.    |
-| `GET`  | `/api/books/{id}`                               | Public | Gets one active book.  |
-| `GET`  | `/api/books/search?keyword=java&page=0&size=20` | Public | Searches active books. |
+| `GET`  | `/api/v1/books?page=0&size=20`                     | Public | Lists active books.    |
+| `GET`  | `/api/v1/books/{id}`                               | Public | Gets one active book.  |
+| `GET`  | `/api/v1/books/search?keyword=java&page=0&size=20` | Public | Searches active books. |
 
 Pagination defaults to page `0` and size `20`. The maximum page size is `100`. Results are sorted by creation time in
 descending order.
@@ -500,9 +500,9 @@ All endpoints in this section require the `ADMIN` role.
 
 | Method   | Endpoint                | Description           |
 |----------|-------------------------|-----------------------|
-| `POST`   | `/api/admin/books`      | Creates a book.       |
-| `PUT`    | `/api/admin/books/{id}` | Updates book details. |
-| `DELETE` | `/api/admin/books/{id}` | Deactivates a book.   |
+| `POST`   | `/api/v1/admin/books`      | Creates a book.       |
+| `PUT`    | `/api/v1/admin/books/{id}` | Updates book details. |
+| `DELETE` | `/api/v1/admin/books/{id}` | Deactivates a book.   |
 
 Create book request:
 
@@ -524,11 +524,11 @@ All cart endpoints require the `CUSTOMER` role.
 
 | Method   | Endpoint                   | Description                          |
 |----------|----------------------------|--------------------------------------|
-| `GET`    | `/api/cart`                | Gets the signed-in customer's cart.  |
-| `POST`   | `/api/cart/items`          | Adds a book to the cart.             |
-| `PUT`    | `/api/cart/items/{itemId}` | Changes the quantity of a cart item. |
-| `DELETE` | `/api/cart/items/{itemId}` | Removes a cart item.                 |
-| `DELETE` | `/api/cart`                | Clears the cart.                     |
+| `GET`    | `/api/v1/cart`                | Gets the signed-in customer's cart.  |
+| `POST`   | `/api/v1/cart/items`          | Adds a book to the cart.             |
+| `PUT`    | `/api/v1/cart/items/{itemId}` | Changes the quantity of a cart item. |
+| `DELETE` | `/api/v1/cart/items/{itemId}` | Removes a cart item.                 |
+| `DELETE` | `/api/v1/cart`                | Clears the cart.                     |
 
 Add cart item request:
 
@@ -556,14 +556,14 @@ All order endpoints require the `CUSTOMER` role.
 
 | Method | Endpoint                     | Description                                         |
 |--------|------------------------------|-----------------------------------------------------|
-| `POST` | `/api/orders/checkout`       | Creates an order from the current cart.             |
-| `GET`  | `/api/orders?page=0&size=20` | Gets the signed-in customer's order history.        |
-| `GET`  | `/api/orders/{orderId}`      | Gets one order belonging to the signed-in customer. |
+| `POST` | `/api/v1/orders/checkout`       | Creates an order from the current cart.             |
+| `GET`  | `/api/v1/orders?page=0&size=20` | Gets the signed-in customer's order history.        |
+| `GET`  | `/api/v1/orders/{orderId}`      | Gets one order belonging to the signed-in customer. |
 
 Checkout requires an idempotency key:
 
 ```http
-POST /api/orders/checkout
+POST /api/v1/orders/checkout
 Idempotency-Key: checkout-2026-0001
 ```
 
@@ -585,7 +585,7 @@ All payment endpoints require the `CUSTOMER` role.
 
 | Method | Endpoint                          | Description                                 |
 |--------|-----------------------------------|---------------------------------------------|
-| `POST` | `/api/payments/{orderId}/process` | Processes payment for the customer's order. |
+| `POST` | `/api/v1/payments/{orderId}/process` | Processes payment for the customer's order. |
 
 Payment request:
 
@@ -612,7 +612,7 @@ using `csrf(AbstractHttpConfigurer::disable)`. Therefore, the frontend does not 
 endpoint or send an `X-XSRF-TOKEN` header.
 
 For protected endpoints, send the `Authorization: Basic ...` header. Public book browsing and customer registration do
-not require authentication. The `/api/auth/login` endpoint itself is protected by HTTP Basic and returns the
+not require authentication. The `/api/v1/auth/login` endpoint itself is protected by HTTP Basic and returns the
 authenticated user's profile; it does not issue a JWT or create a login session.
 
 Example request from a React application:
@@ -620,7 +620,7 @@ Example request from a React application:
 ```javascript
 const credentials = btoa(`${username}:${password}`);
 
-const response = await fetch("http://localhost:8080/api/cart", {
+const response = await fetch("http://localhost:8080/api/v1/cart", {
     method: "GET",
     headers: {
         Authorization: `Basic ${credentials}`
@@ -631,7 +631,7 @@ const response = await fetch("http://localhost:8080/api/cart", {
 Example state-changing request:
 
 ```javascript
-await fetch("http://localhost:8080/api/cart/items", {
+await fetch("http://localhost:8080/api/v1/cart/items", {
     method: "POST",
     headers: {
         "Content-Type": "application/json",

@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/admin/books")
+@RequestMapping("/api/v1/admin/books")
 @RequiredArgsConstructor
 public class AdminBookController {
 
