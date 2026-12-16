@@ -2,12 +2,12 @@ package com.ebookstore.order.service.impl;
 
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
-import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.cart.repository.CartRepository;
 import com.ebookstore.order.dto.response.OrderResponseDto;
 import com.ebookstore.order.entity.Order;
 import com.ebookstore.order.mapper.OrderMapper;
 import com.ebookstore.order.repository.OrderRepository;
+import com.ebookstore.order.service.StockReservationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -24,7 +24,7 @@ class OrderServiceImplTest {
     @Mock private OrderRepository orderRepository;
     @Mock private UserRepository userRepository;
     @Mock private CartRepository cartRepository;
-    @Mock private BookRepository bookRepository;
+    @Mock private StockReservationService stockReservationService;
     @Mock private OrderMapper orderMapper;
     @Mock private User user;
     @Mock private Order order;
@@ -44,7 +44,7 @@ class OrderServiceImplTest {
                 orderRepository,
                 userRepository,
                 cartRepository,
-                bookRepository,
+                stockReservationService,
                 orderMapper
         );
 

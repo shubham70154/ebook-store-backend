@@ -2,12 +2,10 @@ package com.ebookstore.payment.service.impl;
 
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
-import com.ebookstore.book.entity.Book;
-import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderItem;
 import com.ebookstore.order.entity.OrderStatus;
 import com.ebookstore.order.repository.OrderRepository;
+import com.ebookstore.order.service.StockReservationService;
 import com.ebookstore.payment.entity.Payment;
 import com.ebookstore.payment.entity.PaymentMethod;
 import com.ebookstore.payment.repository.PaymentRepository;
@@ -33,13 +31,11 @@ class PaymentServiceImplTest {
     @Mock private PaymentRepository paymentRepository;
     @Mock private OrderRepository orderRepository;
     @Mock private UserRepository userRepository;
-    @Mock private BookRepository bookRepository;
+    @Mock private StockReservationService stockReservationService;
     @Mock private PaymentStrategy strategy;
     @Mock private User user;
     @Mock private Order order;
     @Mock private Payment payment;
-    @Mock private OrderItem orderItem;
-    @Mock private Book book;
 
     @Test
     void shouldReturnExistingPaymentWithoutProcessingAgain() {
@@ -68,10 +64,6 @@ class PaymentServiceImplTest {
         when(strategy.getPaymentMethod()).thenReturn(PaymentMethod.CREDIT_CARD);
         when(strategy.process(order)).thenReturn(
                 PaymentProcessingResult.failed(PaymentMethod.CREDIT_CARD));
-        when(order.getItems()).thenReturn(List.of(orderItem));
-        when(orderItem.getBookId()).thenReturn(20L);
-        when(orderItem.getQuantity()).thenReturn(2);
-        when(bookRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(book));
         when(order.getTotalAmount()).thenReturn(BigDecimal.valueOf(100));
 
         Payment savedPayment = org.mockito.Mockito.mock(Payment.class);
@@ -84,7 +76,7 @@ class PaymentServiceImplTest {
         service.processPayment("customer", 10L, PaymentMethod.CREDIT_CARD);
 
         verify(order).markPaymentFailed();
-        verify(book).releaseQuantity(2);
+        verify(stockReservationService).release(order);
         verify(paymentRepository).saveAndFlush(any(Payment.class));
     }
 
@@ -117,7 +109,7 @@ class PaymentServiceImplTest {
                 paymentRepository,
                 orderRepository,
                 userRepository,
-                bookRepository,
+                stockReservationService,
                 List.of(strategy)
         );
     }

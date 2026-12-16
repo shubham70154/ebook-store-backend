@@ -3,11 +3,9 @@ package com.ebookstore.order.service.impl;
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
 import com.ebookstore.book.entity.Book;
-import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.cart.entity.Cart;
 import com.ebookstore.cart.entity.CartItem;
 import com.ebookstore.cart.repository.CartRepository;
-import com.ebookstore.exception.BookNotFoundException;
 import com.ebookstore.exception.ConflictException;
 import com.ebookstore.exception.OrderNotFoundException;
 import com.ebookstore.exception.UserNotFoundException;
@@ -16,6 +14,7 @@ import com.ebookstore.order.entity.Order;
 import com.ebookstore.order.mapper.OrderMapper;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.OrderService;
+import com.ebookstore.order.service.StockReservationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +24,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
-    private final BookRepository bookRepository;
+    private final StockReservationService stockReservationService;
     private final OrderMapper orderMapper;
 
     @Override
@@ -53,7 +54,7 @@ public class OrderServiceImpl implements OrderService {
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
-        var existingOrder = orderRepository
+        Optional<Order> existingOrder = orderRepository
                 .findByUser_IdAndIdempotencyKey(
                         user.getId(),
                         idempotencyKey
@@ -64,6 +65,15 @@ public class OrderServiceImpl implements OrderService {
             return orderMapper.toResponseDto(existingOrder.get());
         }
 
+        Order savedOrder = placeOrder(user, idempotencyKey);
+
+        log.info("Checkout completed for user={}, orderId={}", username, savedOrder.getId());
+
+        return orderMapper.toResponseDto(savedOrder);
+    }
+
+    private Order placeOrder(User user, String idempotencyKey) {
+
         Cart cart = cartRepository.findByUser_Id(user.getId())
                 .orElseThrow(() ->
                         new ConflictException("Your cart is empty"));
@@ -72,37 +82,20 @@ public class OrderServiceImpl implements OrderService {
             throw new ConflictException("Your cart is empty");
         }
 
-        List<CartItem> cartItems = cart.getItems().stream()
-                .sorted((first, second) ->
-                        Long.compare(
-                                first.getBook().getId(),
-                                second.getBook().getId()
-                        ))
-                .toList();
-
         Order order = Order.create(
                 user,
                 idempotencyKey,
                 LocalDateTime.now().plusMinutes(reservationMinutes)
         );
 
+        // Lock books in id order to avoid deadlocks between concurrent checkouts.
+        List<CartItem> cartItems = cart.getItems().stream()
+                .sorted(Comparator.comparing(item -> item.getBook().getId()))
+                .toList();
+
         for (CartItem cartItem : cartItems) {
-            Long bookId = cartItem.getBook().getId();
             int quantity = cartItem.getQuantity();
-
-            Book book = bookRepository.findByIdForUpdate(bookId)
-                    .orElseThrow(() ->
-                            new BookNotFoundException(
-                                    String.format("Book not found: %d", bookId)
-                            ));
-
-            if (!book.isActive()) {
-                throw new ConflictException(
-                        String.format("Book is no longer available: %s", book.getTitle())
-                );
-            }
-
-            book.reserveQuantity(quantity);
+            Book book = stockReservationService.reserve(cartItem.getBook().getId(), quantity);
 
             order.addItem(
                     book,
@@ -116,9 +109,7 @@ public class OrderServiceImpl implements OrderService {
         Order savedOrder = orderRepository.saveAndFlush(order);
         cart.clearItems();
 
-        log.info("Checkout completed for user={}, orderId={}", username, savedOrder.getId());
-
-        return orderMapper.toResponseDto(savedOrder);
+        return savedOrder;
     }
 
     @Override

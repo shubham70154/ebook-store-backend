@@ -1,18 +1,15 @@
 package com.ebookstore.order.scheduler;
 
-import com.ebookstore.book.entity.Book;
-import com.ebookstore.book.repository.BookRepository;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderItem;
 import com.ebookstore.order.entity.OrderStatus;
 import com.ebookstore.order.repository.OrderRepository;
+import com.ebookstore.order.service.StockReservationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -23,10 +20,8 @@ import static org.mockito.Mockito.when;
 class ExpiredReservationSchedulerTest {
 
     @Mock private OrderRepository orderRepository;
-    @Mock private BookRepository bookRepository;
+    @Mock private StockReservationService stockReservationService;
     @Mock private Order order;
-    @Mock private OrderItem orderItem;
-    @Mock private Book book;
 
     @Test
     void expiredReservationReleasesStockAndMarksOrderExpired() {
@@ -34,17 +29,13 @@ class ExpiredReservationSchedulerTest {
                 eq(OrderStatus.PENDING_PAYMENT),
                 any()
         )).thenReturn(List.of(order));
-        when(order.getItems()).thenReturn(List.of(orderItem));
-        when(orderItem.getBookId()).thenReturn(20L);
-        when(orderItem.getQuantity()).thenReturn(3);
-        when(bookRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(book));
 
         ExpiredReservationScheduler scheduler =
-                new ExpiredReservationScheduler(orderRepository, bookRepository);
+                new ExpiredReservationScheduler(orderRepository, stockReservationService);
 
         scheduler.expireReservations();
 
-        verify(book).releaseQuantity(3);
+        verify(stockReservationService).release(order);
         verify(order).markExpired();
     }
 
@@ -56,7 +47,7 @@ class ExpiredReservationSchedulerTest {
         )).thenReturn(List.of());
 
         ExpiredReservationScheduler scheduler =
-                new ExpiredReservationScheduler(orderRepository, bookRepository);
+                new ExpiredReservationScheduler(orderRepository, stockReservationService);
 
         scheduler.expireReservations();
     }
