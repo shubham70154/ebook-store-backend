@@ -51,21 +51,9 @@ public class CartServiceImpl implements CartService {
                         )
                 );
 
-        if (!book.isActive()) {
-            throw new CartProcessException(
-                    "This book is currently unavailable"
-            );
-        }
-
-        int existingQuantity = cart.getItems().stream()
-                .filter(item -> item.getBook().getId().equals(book.getId()))
-                .mapToInt(CartItem::getQuantity)
-                .findFirst()
-                .orElse(0);
-
-        validateAvailableQuantity(
+        ensurePurchasable(
                 book,
-                (long) existingQuantity + request.getQuantity()
+                (long) cart.quantityOf(book.getId()) + request.getQuantity()
         );
 
         cart.addBook(book, request.getQuantity());
@@ -85,24 +73,9 @@ public class CartServiceImpl implements CartService {
 
         Cart cart = getOrCreateCartForUpdate(username);
 
-        CartItem cartItem = cart.getItem(itemId);
+        CartItem cartItem = findItemOrThrow(cart, itemId);
 
-        if (cartItem == null) {
-            throw new CartProcessException(
-                    String.format("Cart item not found with id: %d", itemId)
-            );
-        }
-
-        if (!cartItem.getBook().isActive()) {
-            throw new CartProcessException(
-                    "This book is currently unavailable"
-            );
-        }
-
-        validateAvailableQuantity(
-                cartItem.getBook(),
-                request.getQuantity()
-        );
+        ensurePurchasable(cartItem.getBook(), request.getQuantity());
 
         cartItem.updateQuantity(request.getQuantity());
         cart.touch();
@@ -117,15 +90,7 @@ public class CartServiceImpl implements CartService {
 
         Cart cart = getOrCreateCartForUpdate(username);
 
-        CartItem cartItem = cart.getItem(itemId);
-
-        if (cartItem == null) {
-            throw new CartProcessException(
-                    String.format("Cart item not found with id: %d", itemId)
-            );
-        }
-
-        cart.removeItem(cartItem);
+        cart.removeItem(findItemOrThrow(cart, itemId));
         log.info("Removed cart item for user={}, itemId={}", username, itemId);
     }
 
@@ -154,7 +119,25 @@ public class CartServiceImpl implements CartService {
                 );
     }
 
-    private void validateAvailableQuantity(Book book, long quantity) {
+    private CartItem findItemOrThrow(Cart cart, Long itemId) {
+        return cart.findItem(itemId)
+                .orElseThrow(() ->
+                        new CartProcessException(
+                                String.format("Cart item not found with id: %d", itemId)
+                        ));
+    }
+
+    /**
+     * A book can be put in the cart only if it is active and the requested total
+     * quantity is currently in stock.
+     */
+    private void ensurePurchasable(Book book, long quantity) {
+
+        if (!book.isActive()) {
+            throw new CartProcessException(
+                    "This book is currently unavailable"
+            );
+        }
 
         if (quantity > Integer.MAX_VALUE
                 || quantity < 1

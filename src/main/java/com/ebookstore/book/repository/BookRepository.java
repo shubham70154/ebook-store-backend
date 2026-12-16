@@ -29,6 +29,9 @@ public interface BookRepository extends JpaRepository<Book, Long> {
             """)
     Page<Book> searchActiveBooks(@Param("keyword") String keyword, Pageable pageable);
 
+    /**
+     * Finds the book and locks the row, so stock is updated safely.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT b FROM Book b WHERE b.id = :id")
     Optional<Book> findByIdForUpdate(@Param("id") Long id);

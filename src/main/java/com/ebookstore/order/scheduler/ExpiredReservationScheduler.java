@@ -21,6 +21,8 @@ public class ExpiredReservationScheduler {
     private final OrderRepository orderRepository;
     private final StockReservationService stockReservationService;
 
+    // Releases stock for orders that were not paid in time.
+    // Orders are locked so a payment can't happen while we expire them.
     @Scheduled(fixedDelayString = "${order.reservation-expiry.fixed-delay-ms}")
     @Transactional
     public void expireReservations() {

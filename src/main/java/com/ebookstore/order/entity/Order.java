@@ -33,6 +33,7 @@ import java.util.List;
 @Entity
 @Table(
         name = "customer_orders",
+        // DB check: one order per user per idempotency key.
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_order_user_idempotency_key",

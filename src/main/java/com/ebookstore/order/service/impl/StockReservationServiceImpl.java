@@ -21,6 +21,7 @@ public class StockReservationServiceImpl implements StockReservationService {
 
     @Override
     public Book reserve(Long bookId, int quantity) {
+        // Lock the book first, so two users can't buy the last copy at the same time.
         Book book = findBookForUpdate(bookId);
 
         if (!book.isActive()) {
@@ -35,7 +36,7 @@ public class StockReservationServiceImpl implements StockReservationService {
 
     @Override
     public void release(Order order) {
-        // Lock books in id order (same as checkout) to avoid deadlocks.
+        // Same lock order as checkout (by book id) to avoid deadlocks.
         List<OrderItem> items = order.getItems().stream()
                 .sorted(Comparator.comparingLong(OrderItem::getBookId))
                 .toList();

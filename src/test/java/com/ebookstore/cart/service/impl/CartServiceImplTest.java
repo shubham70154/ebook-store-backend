@@ -47,9 +47,9 @@ class CartServiceImplTest {
         when(cartRepository.findByUser_IdForUpdate(1L)).thenReturn(Optional.of(cart));
         when(bookRepository.findById(20L)).thenReturn(Optional.of(book));
         when(book.isActive()).thenReturn(true);
-        when(cart.getItems()).thenReturn(java.util.List.of());
-        when(book.hasAvailableQuantity(2)).thenReturn(true);
         when(book.getId()).thenReturn(20L);
+        when(cart.quantityOf(20L)).thenReturn(0);
+        when(book.hasAvailableQuantity(2)).thenReturn(true);
         when(cartMapper.toResponseDto(cart)).thenReturn(response);
 
         CartServiceImpl service = buildService();
@@ -71,7 +71,8 @@ class CartServiceImplTest {
         when(cartRepository.findByUser_IdForUpdate(1L)).thenReturn(Optional.of(cart));
         when(bookRepository.findById(20L)).thenReturn(Optional.of(book));
         when(book.isActive()).thenReturn(true);
-        when(cart.getItems()).thenReturn(java.util.List.of());
+        when(book.getId()).thenReturn(20L);
+        when(cart.quantityOf(20L)).thenReturn(0);
         when(book.hasAvailableQuantity(5)).thenReturn(false);
 
         CartServiceImpl service = buildService();
@@ -88,7 +89,7 @@ class CartServiceImplTest {
         when(userRepository.findByUsernameForUpdate("customer")).thenReturn(Optional.of(user));
         when(user.getId()).thenReturn(1L);
         when(cartRepository.findByUser_IdForUpdate(1L)).thenReturn(Optional.of(cart));
-        when(cart.getItem(10L)).thenReturn(cartItem);
+        when(cart.findItem(10L)).thenReturn(Optional.of(cartItem));
         when(cartItem.getBook()).thenReturn(book);
         when(book.isActive()).thenReturn(true);
         when(book.hasAvailableQuantity(3)).thenReturn(true);

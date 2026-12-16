@@ -42,6 +42,10 @@ public class OrderServiceImpl implements OrderService {
     private final StockReservationService stockReservationService;
     private final OrderMapper orderMapper;
 
+    /**
+     * Creates an order from the user's cart.
+     * If the same Idempotency-Key is sent again, the old order is returned.
+     */
     @Override
     @Transactional
     public OrderResponseDto checkout(
@@ -50,10 +54,12 @@ public class OrderServiceImpl implements OrderService {
 
         validateIdempotencyKey(idempotencyKey);
 
+        // Lock the user so two checkouts of the same user don't run at the same time.
         User user = userRepository.findByUsernameForUpdate(username)
                 .orElseThrow(() ->
                         new UserNotFoundException("User not found"));
 
+        // Same key used before? Return that order instead of creating a new one.
         Optional<Order> existingOrder = orderRepository
                 .findByUser_IdAndIdempotencyKey(
                         user.getId(),
@@ -74,6 +80,7 @@ public class OrderServiceImpl implements OrderService {
 
     private Order placeOrder(User user, String idempotencyKey) {
 
+        // No cart lock needed here, the user is already locked above.
         Cart cart = cartRepository.findByUser_Id(user.getId())
                 .orElseThrow(() ->
                         new ConflictException("Your cart is empty"));
@@ -82,13 +89,14 @@ public class OrderServiceImpl implements OrderService {
             throw new ConflictException("Your cart is empty");
         }
 
+        // Stock is kept only for a few minutes. If not paid in time, the scheduler releases it.
         Order order = Order.create(
                 user,
                 idempotencyKey,
                 LocalDateTime.now().plusMinutes(reservationMinutes)
         );
 
-        // Lock books in id order to avoid deadlocks between concurrent checkouts.
+        // Always lock books in the same order (by id) to avoid deadlocks.
         List<CartItem> cartItems = cart.getItems().stream()
                 .sorted(Comparator.comparing(item -> item.getBook().getId()))
                 .toList();
@@ -147,6 +155,7 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponseDto(order);
     }
 
+    // Key is required for safe retry. Max 100 chars, same as the DB column.
     private void validateIdempotencyKey(String idempotencyKey) {
         if (idempotencyKey == null
                 || idempotencyKey.isBlank()

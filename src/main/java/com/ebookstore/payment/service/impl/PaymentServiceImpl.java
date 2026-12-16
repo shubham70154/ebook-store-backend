@@ -45,6 +45,7 @@ public class PaymentServiceImpl implements PaymentService {
 
         Order order = findOrderForUpdate(username, orderId);
 
+        // Already paid (or failed) before? Return that result, don't charge again.
         Optional<Payment> existingPayment = paymentRepository.findByOrder_Id(orderId);
         if (existingPayment.isPresent()) {
             log.info("Payment already processed for order {}", orderId);
@@ -63,6 +64,8 @@ public class PaymentServiceImpl implements PaymentService {
         return handleFailure(order, result, paymentMethod);
     }
 
+    // Lock the order so it can't be paid twice at the same time
+    // or expired by the scheduler while we are paying it.
     private Order findOrderForUpdate(String username, Long orderId) {
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() ->
@@ -84,6 +87,7 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
+        // Scheduler may not have run yet, so check the expiry time here as well.
         if (!LocalDateTime.now().isBefore(order.getReservationExpiresAt())) {
             throw new PaymentProcessException("Payment reservation has expired");
         }

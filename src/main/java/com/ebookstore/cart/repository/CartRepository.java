@@ -15,6 +15,9 @@ public interface CartRepository extends JpaRepository<Cart, Long> {
     @EntityGraph(attributePaths = {"items", "items.book"})
     Optional<Cart> findByUser_Id(Long userId);
 
+    /**
+     * Finds the cart and locks the row, so two cart updates don't overwrite each other.
+     */
     @EntityGraph(attributePaths = {"items", "items.book"})
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select cart from Cart cart where cart.user.id = :userId")

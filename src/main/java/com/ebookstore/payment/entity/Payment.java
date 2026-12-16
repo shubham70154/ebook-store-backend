@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 @Entity
 @Table(
         name = "payments",
+        // DB check: only one payment per order.
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_payment_order",

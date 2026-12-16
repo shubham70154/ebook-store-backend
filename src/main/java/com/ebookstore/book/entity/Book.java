@@ -133,6 +133,11 @@ public class Book {
     }
 
     public void reserveQuantity(int quantity) {
+        if (!active) {
+            throw new ConflictException(
+                    String.format("Book is no longer available: %s", title)
+            );
+        }
         if (!hasAvailableQuantity(quantity)) {
             throw new ConflictException(
                     String.format("Insufficient quantity available for book: %s", title)

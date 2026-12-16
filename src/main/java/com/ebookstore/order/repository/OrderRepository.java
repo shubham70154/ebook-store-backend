@@ -28,6 +28,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @EntityGraph(attributePaths = "items")
     Optional<Order> findByIdAndUser_Id(Long orderId, Long userId);
 
+    /**
+     * Finds the user's order and locks the row. Used in payment.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = "items")
     @Query("""
@@ -40,6 +43,10 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             @Param("userId") Long userId
     );
 
+    /**
+     * Finds unpaid orders that are past their expiry time and locks them.
+     * Used by the expiry scheduler.
+     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = "items")
     @Query("""

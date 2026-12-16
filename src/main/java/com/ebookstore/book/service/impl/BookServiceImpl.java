@@ -34,11 +34,7 @@ public class BookServiceImpl implements BookService {
     @Transactional(readOnly = true)
     public BookResponseDto getBookById(Long id) {
         Book book = bookRepository.findByIdAndActiveTrue(id)
-                .orElseThrow(() ->
-                        new BookNotFoundException(
-                                String.format("Book not found with id: %s", id)
-                        )
-                );
+                .orElseThrow(() -> bookNotFound(id));
         return bookMapper.toResponseDto(book);
     }
 
@@ -68,12 +64,7 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional
     public BookResponseDto updateBook(Long id, BookRequestDto request) {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() ->
-                        new BookNotFoundException(
-                                String.format("Book not found with id: %s", id)
-                        )
-                );
+        Book book = getBookOrThrow(id);
         book.updateDetails(
                 request.getTitle().trim(), request.getAuthor().trim(),
                 request.getDescription(), request.getPrice(),
@@ -86,13 +77,19 @@ public class BookServiceImpl implements BookService {
     @Override
     @Transactional
     public void deactivateBook(Long id) {
-        Book book = bookRepository.findById(id)
-                .orElseThrow(() ->
-                        new BookNotFoundException(
-                                String.format("Book not found with id: %s", id)
-                        )
-                );
+        Book book = getBookOrThrow(id);
         book.deactivate();
         log.info("Deactivated book id={}", book.getId());
+    }
+
+    private Book getBookOrThrow(Long id) {
+        return bookRepository.findById(id)
+                .orElseThrow(() -> bookNotFound(id));
+    }
+
+    private static BookNotFoundException bookNotFound(Long id) {
+        return new BookNotFoundException(
+                String.format("Book not found with id: %s", id)
+        );
     }
 }
