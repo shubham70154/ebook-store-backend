@@ -1,7 +1,7 @@
 package com.ebookstore.order.scheduler;
 
+import com.ebookstore.order.constant.OrderStatus;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderStatus;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.StockReservationService;
 import lombok.RequiredArgsConstructor;

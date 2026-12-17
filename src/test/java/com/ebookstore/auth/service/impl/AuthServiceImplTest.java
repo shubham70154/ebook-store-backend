@@ -1,9 +1,9 @@
 package com.ebookstore.auth.service.impl;
 
+import com.ebookstore.auth.constant.RoleName;
 import com.ebookstore.auth.dto.request.RegisterRequestDto;
 import com.ebookstore.auth.dto.response.UserResponseDto;
 import com.ebookstore.auth.entity.Role;
-import com.ebookstore.auth.entity.RoleName;
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.mapper.UserMapper;
 import com.ebookstore.auth.repository.RoleRepository;
@@ -21,9 +21,15 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.Optional;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceImplTest {

@@ -1,5 +1,6 @@
 package com.ebookstore.auth.entity;
 
+import com.ebookstore.auth.constant.RoleName;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

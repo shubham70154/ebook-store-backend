@@ -1,4 +1,4 @@
-package com.ebookstore.auth.entity;
+package com.ebookstore.auth.constant;
 
 public enum RoleName {
     CUSTOMER,

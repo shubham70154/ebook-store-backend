@@ -1,9 +1,9 @@
 package com.ebookstore.auth.service.impl;
 
+import com.ebookstore.auth.constant.RoleName;
 import com.ebookstore.auth.dto.request.RegisterRequestDto;
 import com.ebookstore.auth.dto.response.UserResponseDto;
 import com.ebookstore.auth.entity.Role;
-import com.ebookstore.auth.entity.RoleName;
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.mapper.UserMapper;
 import com.ebookstore.auth.repository.RoleRepository;

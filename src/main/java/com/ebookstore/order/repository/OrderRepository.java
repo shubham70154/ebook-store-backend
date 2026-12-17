@@ -1,7 +1,7 @@
 package com.ebookstore.order.repository;
 
+import com.ebookstore.order.constant.OrderStatus;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

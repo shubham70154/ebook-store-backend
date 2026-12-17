@@ -1,6 +1,6 @@
 package com.ebookstore.order.dto.response;
 
-import com.ebookstore.order.entity.OrderStatus;
+import com.ebookstore.order.constant.OrderStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

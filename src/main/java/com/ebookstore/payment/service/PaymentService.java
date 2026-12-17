@@ -1,7 +1,7 @@
 package com.ebookstore.payment.service;
 
+import com.ebookstore.payment.constant.PaymentMethod;
 import com.ebookstore.payment.dto.PaymentResponseDto;
-import com.ebookstore.payment.entity.PaymentMethod;
 
 public interface PaymentService {
 

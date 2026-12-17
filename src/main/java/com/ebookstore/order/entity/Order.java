@@ -3,6 +3,7 @@ package com.ebookstore.order.entity;
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.book.entity.Book;
 import com.ebookstore.exception.ConflictException;
+import com.ebookstore.order.constant.OrderStatus;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

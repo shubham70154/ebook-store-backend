@@ -1,7 +1,7 @@
 package com.ebookstore.auth.repository;
 
+import com.ebookstore.auth.constant.RoleName;
 import com.ebookstore.auth.entity.Role;
-import com.ebookstore.auth.entity.RoleName;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

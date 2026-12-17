@@ -1,4 +1,4 @@
-package com.ebookstore.order.entity;
+package com.ebookstore.order.constant;
 
 public enum OrderStatus {
 

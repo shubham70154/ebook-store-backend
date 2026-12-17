@@ -2,6 +2,8 @@ package com.ebookstore.payment.entity;
 
 import com.ebookstore.order.entity.Order;
 
+import com.ebookstore.payment.constant.PaymentMethod;
+import com.ebookstore.payment.constant.PaymentStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;

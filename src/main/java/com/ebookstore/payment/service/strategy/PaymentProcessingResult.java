@@ -1,7 +1,7 @@
 package com.ebookstore.payment.service.strategy;
 
-import com.ebookstore.payment.entity.PaymentMethod;
-import com.ebookstore.payment.entity.PaymentStatus;
+import com.ebookstore.payment.constant.PaymentMethod;
+import com.ebookstore.payment.constant.PaymentStatus;
 
 import java.util.UUID;
 

@@ -1,7 +1,7 @@
 package com.ebookstore.order.scheduler;
 
+import com.ebookstore.order.constant.OrderStatus;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderStatus;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.StockReservationService;
 import org.junit.jupiter.api.Test;
@@ -19,9 +19,12 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ExpiredReservationSchedulerTest {
 
-    @Mock private OrderRepository orderRepository;
-    @Mock private StockReservationService stockReservationService;
-    @Mock private Order order;
+    @Mock
+    private OrderRepository orderRepository;
+    @Mock
+    private StockReservationService stockReservationService;
+    @Mock
+    private Order order;
 
     @Test
     void expiredReservationReleasesStockAndMarksOrderExpired() {

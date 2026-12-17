@@ -2,12 +2,12 @@ package com.ebookstore.payment.service.impl;
 
 import com.ebookstore.auth.entity.User;
 import com.ebookstore.auth.repository.UserRepository;
+import com.ebookstore.order.constant.OrderStatus;
 import com.ebookstore.order.entity.Order;
-import com.ebookstore.order.entity.OrderStatus;
 import com.ebookstore.order.repository.OrderRepository;
 import com.ebookstore.order.service.StockReservationService;
+import com.ebookstore.payment.constant.PaymentMethod;
 import com.ebookstore.payment.entity.Payment;
-import com.ebookstore.payment.entity.PaymentMethod;
 import com.ebookstore.payment.repository.PaymentRepository;
 import com.ebookstore.payment.service.strategy.PaymentProcessingResult;
 import com.ebookstore.payment.service.strategy.PaymentStrategy;
@@ -28,14 +28,22 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class PaymentServiceImplTest {
 
-    @Mock private PaymentRepository paymentRepository;
-    @Mock private OrderRepository orderRepository;
-    @Mock private UserRepository userRepository;
-    @Mock private StockReservationService stockReservationService;
-    @Mock private PaymentStrategy strategy;
-    @Mock private User user;
-    @Mock private Order order;
-    @Mock private Payment payment;
+    @Mock
+    private PaymentRepository paymentRepository;
+    @Mock
+    private OrderRepository orderRepository;
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private StockReservationService stockReservationService;
+    @Mock
+    private PaymentStrategy strategy;
+    @Mock
+    private User user;
+    @Mock
+    private Order order;
+    @Mock
+    private Payment payment;
 
     @Test
     void shouldReturnExistingPaymentWithoutProcessingAgain() {

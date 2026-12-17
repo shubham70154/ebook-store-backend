@@ -1,7 +1,7 @@
 package com.ebookstore.payment.dto;
 
-import com.ebookstore.payment.entity.PaymentMethod;
-import com.ebookstore.payment.entity.PaymentStatus;
+import com.ebookstore.payment.constant.PaymentMethod;
+import com.ebookstore.payment.constant.PaymentStatus;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
