@@ -27,7 +27,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.datasource.url=jdbc:h2:mem:auth_integration_tests;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa",
         "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create-drop"
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "app.admin.username="
 })
 @AutoConfigureMockMvc
 @Import(AuthIntegrationTests.ProtectedEndpoint.class)
@@ -45,7 +46,7 @@ class AuthIntegrationTests {
 
     @Test
     void registrationPersistsUserWithEncodedPassword() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registration("developer", "developer@example.com", "password123")))
                 .andExpect(status().isCreated())
@@ -68,7 +69,7 @@ class AuthIntegrationTests {
     void registrationRejectsDuplicateUsername() throws Exception {
         insertUser("developer", "original@example.com", true);
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registration("developer", "another@example.com", "password123")))
                 .andExpect(status().isConflict());
@@ -79,7 +80,7 @@ class AuthIntegrationTests {
     void registrationRejectsDuplicateEmail() throws Exception {
         insertUser("original", "developer@example.com", true);
 
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registration("another", "developer@example.com", "password123")))
                 .andExpect(status().isConflict());
@@ -88,7 +89,7 @@ class AuthIntegrationTests {
 
     @Test
     void registrationRejectsMissingFields() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -100,7 +101,7 @@ class AuthIntegrationTests {
 
     @Test
     void registrationRejectsInvalidFields() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registration("ab", "not-an-email", "short")))
                 .andExpect(status().isBadRequest())
@@ -120,13 +121,17 @@ class AuthIntegrationTests {
 
     @Test
     void newlyRegisteredUserCanAuthenticateWithHttpBasic() throws Exception {
-        mockMvc.perform(post("/api/auth/register")
+        mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(registration("developer", "developer@example.com", "password123")))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/test/protected").with(httpBasic("developer", "password123")))
                 .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/auth/login").with(httpBasic("developer", "password123")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("developer"))
+                .andExpect(jsonPath("$.password").doesNotExist());
     }
 
     @Test

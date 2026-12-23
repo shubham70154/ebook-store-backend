@@ -58,13 +58,18 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 "/api/auth/register",
+                                "/api/v1/auth/register",
                                 "/h2-console/**"
                         ).permitAll()
 
                         .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/books/**"
+                                "/api/books/**",
+                                "/api/v1/books/**"
                         ).permitAll()
+
+                        .requestMatchers("/api/v1/admin/books/**")
+                        .hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )
