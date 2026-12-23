@@ -19,3 +19,18 @@ h2:
   console:
     enabled: ${H2_CONSOLE_ENABLED:true}
     path: /h2-console
+
+# JPA / Hibernate configuration
+jpa:
+  hibernate:
+    ddl-auto: ${JPA_DDL_AUTO:update}
+  show-sql: ${JPA_SHOW_SQL:false}
+  open-in-view: false
+  properties:
+    hibernate:
+      format_sql: true
+  defer-datasource-initialization: true
+
+  sql:
+    init:
+      mode: always
