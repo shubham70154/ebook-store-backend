@@ -7,7 +7,6 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Mapper(componentModel = "spring")
 public interface UserMapper {
@@ -16,8 +15,9 @@ public interface UserMapper {
     UserResponseDto toResponseDto(User user);
 
     default Set<String> mapRoles(Set<Role> roles) {
+
         return roles.stream()
                 .map(role -> role.getName().name())
-                .collect(Collectors.toSet());
+                .collect(java.util.stream.Collectors.toSet());
     }
 }
