@@ -1,0 +1,21 @@
+# Application server configuration
+server:
+  port: ${SERVER_PORT:8080}
+
+# Application name
+spring:
+  application:
+    name: ebook-store-backend
+
+# In-memory H2 database configuration
+datasource:
+  url: ${DB_URL:jdbc:h2:mem:ebookstoredb;DB_CLOSE_ON_EXIT=FALSE}
+  driver-class-name: ${DB_DRIVER:org.h2.Driver}
+  username: ${DB_USERNAME:sa}
+  password: ${DB_PASSWORD:}
+
+# H2 console configuration
+h2:
+  console:
+    enabled: ${H2_CONSOLE_ENABLED:true}
+    path: /h2-console
