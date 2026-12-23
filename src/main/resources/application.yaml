@@ -34,3 +34,8 @@ spring:
   sql:
     init:
       mode: always
+
+# Application configuration
+app:
+  cors:
+    allowed-origin: ${APP_CORS_ALLOWED_ORIGIN:http://localhost:5173}
