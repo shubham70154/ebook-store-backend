@@ -11,16 +11,17 @@ import com.ebookstore.auth.repository.UserRepository;
 import com.ebookstore.auth.service.AuthService;
 import com.ebookstore.exception.ConflictException;
 import com.ebookstore.exception.ResourceNotFoundException;
+import com.ebookstore.exception.UserNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashSet;
-import java.util.Set;
-
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthServiceImpl implements AuthService {
 
     private final UserRepository userRepository;
@@ -42,38 +43,64 @@ public class AuthServiceImpl implements AuthService {
                         )
                 );
 
-        User user = buildCustomer(request, customerRole);
+        // Encode password in the service.
+        String encodedPassword =
+                passwordEncoder.encode(request.getPassword());
 
-        User savedUser = userRepository.save(user);
+        // Create the customer through the entity factory method.
+        User user = User.createCustomer(
+                request.getUsername(),
+                request.getEmail(),
+                encodedPassword,
+                customerRole
+        );
 
-        return userMapper.toResponseDto(savedUser);
+        User savedUser;
+        try {
+            savedUser = userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException exception) {
+            log.warn("Registration race detected for username or email", exception);
+            throw new ConflictException(
+                    "Username or email is already registered"
+            );
+        }
+
+        UserResponseDto response = userMapper.toResponseDto(savedUser);
+        log.info("Registered customer: {}", savedUser.getUsername());
+        return response;
     }
 
     private void validateDuplicateUser(RegisterRequestDto request) {
 
-        if (userRepository.existsByUsername(request.getUsername())) {
+        String username = request.getUsername().trim();
+        String email = request.getEmail().trim().toLowerCase();
+
+        if (userRepository.existsByUsername(username)) {
+            log.warn("Registration rejected: username already exists");
             throw new ConflictException(
                     "Username is already registered"
             );
         }
 
-        if (userRepository.existsByEmail(request.getEmail())) {
+        if (userRepository.existsByEmail(email)) {
+            log.warn("Registration rejected: email already exists");
             throw new ConflictException(
                     "Email is already registered"
             );
         }
     }
 
-    private User buildCustomer(
-            RegisterRequestDto request,
-            Role customerRole) {
+    @Override
+    public UserResponseDto getCurrentUser(String username) {
 
-        return User.builder()
-                .username(request.getUsername().trim())
-                .email(request.getEmail().trim().toLowerCase())
-                .password(passwordEncoder.encode(request.getPassword()))
-                .enabled(true)
-                .roles(new HashSet<>(Set.of(customerRole)))
-                .build();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> {
+                    log.warn("Current user lookup failed: username not found");
+                    return new UserNotFoundException(
+                            String.format("User not found with username: %s", username)
+                    );
+                });
+
+        return userMapper.toResponseDto(user);
     }
 }
