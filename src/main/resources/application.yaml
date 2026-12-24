@@ -43,3 +43,9 @@ app:
     password: ${APP_ADMIN_PASSWORD:admin@123}
   cors:
     allowed-origin: ${APP_CORS_ALLOWED_ORIGIN:http://localhost:5173}
+
+# Order configuration
+order:
+  reservation-minutes: ${ORDER_RESERVATION_MINUTES:15}
+  reservation-expiry:
+    fixed-delay-ms: ${ORDER_RESERVATION_EXPIRY_DELAY_MS:60000}

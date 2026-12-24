@@ -20,7 +20,7 @@ public interface CartMapper {
     @Mapping(target = "coverImageUrl", source = "book.coverImageUrl")
     @Mapping(target = "unitPrice", source = "book.price")
     @Mapping(
-            target = "lineTotal",
+            target = "itemTotal",
             expression = "java(item.getBook().getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))"
     )
     @Mapping(

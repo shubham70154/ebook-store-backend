@@ -89,7 +89,7 @@ class CartIntegrationTests {
                         .with(httpBasic("john", "password123"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"bookId\":" + bookId + ",\"quantity\":6}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isBadRequest());
     }
 
     @Test
@@ -110,7 +110,9 @@ class CartIntegrationTests {
         Integer itemId = addToCart(1);
 
         mockMvc.perform(delete("/api/v1/cart/items/" + itemId).with(httpBasic("john", "password123")))
-                .andExpect(status().isOk())
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/cart").with(httpBasic("john", "password123")))
                 .andExpect(jsonPath("$.items").isEmpty());
     }
 

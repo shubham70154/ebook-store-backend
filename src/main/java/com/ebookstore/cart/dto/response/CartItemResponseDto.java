@@ -14,7 +14,7 @@ public record CartItemResponseDto(
         String coverImageUrl,
         int quantity,
         BigDecimal unitPrice,
-        BigDecimal lineTotal,
+        BigDecimal itemTotal,
         boolean available
 ) {
 }
