@@ -1,4 +1,3 @@
-
 package com.ebookstore.cart.entity;
 
 import com.ebookstore.auth.entity.User;
@@ -10,6 +9,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
@@ -34,6 +34,9 @@ import java.util.Optional;
                         name = "uk_cart_user",
                         columnNames = "user_id"
                 )
+        },
+        indexes = {
+                @Index(name = "idx_cart_user_id", columnList = "user_id")
         }
 )
 @Getter
@@ -72,9 +75,7 @@ public class Cart {
 
     public void addBook(Book book, int quantity) {
 
-        Optional<CartItem> existingItem = items.stream()
-                .filter(item -> item.getBook().getId().equals(book.getId()))
-                .findFirst();
+        Optional<CartItem> existingItem = findItemForBook(book.getId());
 
         if (existingItem.isPresent()) {
             CartItem item = existingItem.get();
@@ -87,12 +88,30 @@ public class Cart {
         touch();
     }
 
-    public CartItem getItem(Long itemId) {
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
+    /**
+     * @return quantity of the given book already in the cart, or 0 if absent.
+     */
+    public int quantityOf(Long bookId) {
+        return findItemForBook(bookId)
+                .map(CartItem::getQuantity)
+                .orElse(0);
+    }
+
+    public Optional<CartItem> findItem(Long itemId) {
         return items.stream()
                 .filter(item -> item.getId() != null
                         && item.getId().equals(itemId))
-                .findFirst()
-                .orElse(null);
+                .findFirst();
+    }
+
+    private Optional<CartItem> findItemForBook(Long bookId) {
+        return items.stream()
+                .filter(item -> item.getBook().getId().equals(bookId))
+                .findFirst();
     }
 
     public void removeItem(CartItem item) {

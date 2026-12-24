@@ -70,7 +70,7 @@ public class SecurityConfig {
                                 "/api/books/**",
                                 "/api/v1/books/**"
                         ).permitAll()
-
+                        .requestMatchers("/api/cart/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/admin/books/**")
                         .hasRole("ADMIN")
 
