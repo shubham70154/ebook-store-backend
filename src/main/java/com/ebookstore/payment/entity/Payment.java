@@ -1,6 +1,7 @@
 package com.ebookstore.payment.entity;
 
 import com.ebookstore.order.entity.Order;
+import com.ebookstore.payment.constant.PaymentMethod;
 import com.ebookstore.payment.constant.PaymentStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -10,6 +11,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrePersist;
@@ -21,16 +23,19 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(
         name = "payments",
+        // DB check: only one payment per order.
         uniqueConstraints = {
                 @UniqueConstraint(
                         name = "uk_payment_order",
                         columnNames = "order_id"
                 )
+        },
+        indexes = {
+                @Index(name = "idx_payment_order_id", columnList = "order_id")
         }
 )
 @Getter
@@ -52,8 +57,9 @@ public class Payment {
     @Column(nullable = false, length = 20)
     private PaymentStatus status;
 
-    @Column(nullable = false, length = 50)
-    private String paymentMethod;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private PaymentMethod paymentMethod;
 
     @Column(nullable = false, unique = true, length = 100)
     private String transactionReference;
@@ -62,16 +68,17 @@ public class Payment {
 
     public static Payment create(
             Order order,
-            PaymentStatus status) {
-
+            PaymentStatus status,
+            PaymentMethod paymentMethod,
+            String transactionReference
+    ) {
         Payment payment = new Payment();
 
         payment.order = order;
         payment.amount = order.getTotalAmount();
         payment.status = status;
-        payment.paymentMethod = "DUMMY";
-        payment.transactionReference =
-                "DUMMY-" + UUID.randomUUID();
+        payment.paymentMethod = paymentMethod;
+        payment.transactionReference = transactionReference;
 
         return payment;
     }
