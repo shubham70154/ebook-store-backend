@@ -74,6 +74,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/admin/books/**").hasRole("ADMIN")
                         .requestMatchers("/api/cart/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/orders/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/payments/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated()
                 )
 
