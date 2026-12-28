@@ -24,7 +24,6 @@ import java.util.List;
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
-
     @Value("${app.cors.allowed-origin}")
     private String allowedOrigin;
 
@@ -33,15 +32,14 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http) throws Exception {
 
         http
                 .userDetailsService(userDetailsService)
-
                 .csrf(AbstractHttpConfigurer::disable)
-
                 .headers(headers ->
                         headers.frameOptions(frame ->
                                 frame.sameOrigin()
@@ -55,31 +53,19 @@ public class SecurityConfig {
                 )
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-
-                        .requestMatchers(
-                                "/api/auth/register",
-                                "/api/v1/auth/register",
-                                "/h2-console/**",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**"
-                        ).permitAll()
-
-                        .requestMatchers(
-                                HttpMethod.GET,
-                                "/api/books/**",
-                                "/api/v1/books/**"
-                        ).permitAll()
-                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/books/**").hasRole("ADMIN")
-                        .requestMatchers("/api/cart/**").hasRole("CUSTOMER")
-                        .requestMatchers("/api/v1/orders/**").hasRole("CUSTOMER")
-                        .requestMatchers("/api/payments/**").hasRole("CUSTOMER")
-                        .anyRequest().authenticated()
+                        .requestMatchers("/api/v1/auth/register",
+                                "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/h2-console/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/books/**").permitAll()
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMIN") // Admin-only APIs
+                        .requestMatchers("/api/v1/cart/**").hasRole("CUSTOMER") // Cart-only APIs
+                        .requestMatchers("/api/v1/orders/**").hasRole("CUSTOMER") // Order-only APIs
+                        .requestMatchers("/api/v1/payments/**").hasRole("CUSTOMER")  // Payments-only APIs
+                        .anyRequest().authenticated()     // All remaining endpoints require authentication
                 )
-
                 .httpBasic(Customizer.withDefaults())
-
                 .formLogin(AbstractHttpConfigurer::disable);
 
         return http.build();
